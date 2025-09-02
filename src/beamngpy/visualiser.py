@@ -16,7 +16,7 @@ try:
     from OpenGL.GL import *
     from OpenGL.GLU import *
     from OpenGL.GLUT import *
-except AttributeError: # workaround to fix conda build
+except AttributeError:  # workaround to fix conda build
     pass
 
 CLEAR_COLOUR = (0.1, 0.1, 0.1, 1.0)
@@ -34,7 +34,6 @@ def lidar_resize(width, height):
 
 
 class LidarVisualiser:
-
     def __init__(self, points_ceiling):
         self.points_ceiling = points_ceiling
         self.points_count = 0
@@ -83,17 +82,17 @@ class LidarVisualiser:
         self.colour_buf = np.uint64(glGenBuffers(1))
 
     def on_key(self, name, *args):
-        if name == b'f':
+        if name == b"f":
             self.follow = not self.follow
 
         if self.follow:
             return
 
-        if name == b'w':
+        if name == b"w":
             self.pos[0] += self.focus[0]
             self.pos[1] += self.focus[1]
             self.pos[2] += self.focus[2]
-        if name == b's':
+        if name == b"s":
             self.pos[0] -= self.focus[0]
             self.pos[1] -= self.focus[1]
             self.pos[2] -= self.focus[2]
@@ -143,8 +142,7 @@ class LidarVisualiser:
         self.vertex_buf = np.uint64(glGenBuffers(1))
 
         glBindBuffer(GL_ARRAY_BUFFER, self.vertex_buf)
-        glBufferData(GL_ARRAY_BUFFER, self.points_count *
-                     4, verts, GL_STATIC_DRAW)
+        glBufferData(GL_ARRAY_BUFFER, self.points_count * 4, verts, GL_STATIC_DRAW)
 
         glBindBuffer(GL_ARRAY_BUFFER, 0)
 
@@ -157,26 +155,28 @@ class LidarVisualiser:
         min_height = points[2::3].min()
         max_height = np.absolute(points[2::3].max() - min_height)
 
-        self.colours[0:self.points_count:3] = points[2::3]
-        self.colours[0:self.points_count:3] -= min_height
-        self.colours[0:self.points_count:3] /= max_height
-        self.colours[1:self.points_count:3] = 0.25
-        self.colours[2:self.points_count:3] = 1.0 - \
-            self.colours[0:self.points_count:3]
+        self.colours[0 : self.points_count : 3] = points[2::3]
+        self.colours[0 : self.points_count : 3] -= min_height
+        self.colours[0 : self.points_count : 3] /= max_height
+        self.colours[1 : self.points_count : 3] = 0.25
+        self.colours[2 : self.points_count : 3] = (
+            1.0 - self.colours[0 : self.points_count : 3]
+        )
 
         glDeleteBuffers(1, self.colour_buf)
         self.colour_buf = np.uint64(glGenBuffers(1))
         glBindBuffer(GL_ARRAY_BUFFER, self.colour_buf)
-        glBufferData(GL_ARRAY_BUFFER, self.points_count * 4,
-                     self.colours, GL_STATIC_DRAW)
+        glBufferData(
+            GL_ARRAY_BUFFER, self.points_count * 4, self.colours, GL_STATIC_DRAW
+        )
         glBindBuffer(GL_ARRAY_BUFFER, 0)
 
         if self.follow and vehicle_state:
-            self.focus = vehicle_state['pos']
+            self.focus = vehicle_state["pos"]
 
-            self.pos[0] = self.focus[0] + vehicle_state['dir'][0] * -30
-            self.pos[1] = self.focus[1] + vehicle_state['dir'][1] * -30
-            self.pos[2] = self.focus[2] + vehicle_state['dir'][2] + 10
+            self.pos[0] = self.focus[0] + vehicle_state["dir"][0] * -30
+            self.pos[1] = self.focus[1] + vehicle_state["dir"][1] * -30
+            self.pos[2] = self.focus[2] + vehicle_state["dir"][2] + 10
 
     def render(self):
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
@@ -186,17 +186,29 @@ class LidarVisualiser:
         glLoadIdentity()
 
         if self.follow:
-            gluLookAt(self.pos[0], self.pos[1], self.pos[2],
-                      self.focus[0],
-                      self.focus[1],
-                      self.focus[2],
-                      0.0, 0.0, 1.0)
+            gluLookAt(
+                self.pos[0],
+                self.pos[1],
+                self.pos[2],
+                self.focus[0],
+                self.focus[1],
+                self.focus[2],
+                0.0,
+                0.0,
+                1.0,
+            )
         else:
-            gluLookAt(self.pos[0], self.pos[1], self.pos[2],
-                      self.pos[0] + self.focus[0],
-                      self.pos[1] + self.focus[1],
-                      self.pos[2] + self.focus[2],
-                      0.0, 0.0, 1.0)
+            gluLookAt(
+                self.pos[0],
+                self.pos[1],
+                self.pos[2],
+                self.pos[0] + self.focus[0],
+                self.pos[1] + self.focus[1],
+                self.pos[2] + self.focus[2],
+                0.0,
+                0.0,
+                1.0,
+            )
 
         if self.points_count > 0:
             glBindBuffer(GL_ARRAY_BUFFER, self.vertex_buf)

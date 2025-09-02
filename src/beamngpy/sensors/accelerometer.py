@@ -12,9 +12,19 @@ from beamngpy.beamngcommon import LOGGER_ID
 
 class Accelerometer:
     def __init__(
-            self, name, bng, vehicle, requested_update_time=0.1,
-            pos=(0, 0, 1.7), dir=(0, -1, 0), up=(0, 0, 1),
-            is_using_gravity=False, is_visualised=True, is_snapping_desired=False, is_force_inside_triangle=False):
+        self,
+        name,
+        bng,
+        vehicle,
+        requested_update_time=0.1,
+        pos=(0, 0, 1.7),
+        dir=(0, -1, 0),
+        up=(0, 0, 1),
+        is_using_gravity=False,
+        is_visualised=True,
+        is_snapping_desired=False,
+        is_force_inside_triangle=False,
+    ):
         """
         Creates an accelerometer sensor.
 
@@ -32,7 +42,7 @@ class Accelerometer:
             is_force_inside_triangle (bool): A flag which indicates if the sensor should be forced inside the nearest vehicle triangle (not used for static sensors).
         """
 
-        self.logger = getLogger(f'{LOGGER_ID}.Accelerometer')
+        self.logger = getLogger(f"{LOGGER_ID}.Accelerometer")
         self.logger.setLevel(DEBUG)
 
         # Cache some properties we will need later.
@@ -41,9 +51,19 @@ class Accelerometer:
         self.vid = vehicle.vid
 
         # Create and initialise this sensor in the simulation.
-        bng.open_accelerometer(name, self.vid, requested_update_time, pos, dir, up, is_using_gravity,
-                               is_visualised, is_snapping_desired, is_force_inside_triangle)
-        self.logger.debug('Accelerometer - sensor created: 'f'{self.name}')
+        bng.open_accelerometer(
+            name,
+            self.vid,
+            requested_update_time,
+            pos,
+            dir,
+            up,
+            is_using_gravity,
+            is_visualised,
+            is_snapping_desired,
+            is_force_inside_triangle,
+        )
+        self.logger.debug("Accelerometer - sensor created: " f"{self.name}")
 
     def remove(self):
         """
@@ -52,7 +72,7 @@ class Accelerometer:
 
         # Remove this sensor from the simulation.
         self.bng.close_accelerometer(self.name, self.vid)
-        self.logger.debug('Accelerometer - sensor removed: 'f'{self.name}')
+        self.logger.debug("Accelerometer - sensor removed: " f"{self.name}")
 
     def poll(self):
         """
@@ -64,8 +84,10 @@ class Accelerometer:
         """
 
         # Send and receive a request for readings data from this sensor.
-        acceleration_data = self.bng.poll_accelerometer(self.name)['data']
-        self.logger.debug('Accelerometer - sensor readings received from simulation: 'f'{self.name}')
+        acceleration_data = self.bng.poll_accelerometer(self.name)["data"]
+        self.logger.debug(
+            "Accelerometer - sensor readings received from simulation: " f"{self.name}"
+        )
 
         return acceleration_data
 
@@ -79,8 +101,10 @@ class Accelerometer:
             (int): A unique Id number for the ad-hoc request.
         """
 
-        self.logger.debug('Accelerometer  - ad-hoc polling request sent: 'f'{self.name}')
-        return self.bng.send_ad_hoc_request_accelerometer(self.name, self.vid)['data']
+        self.logger.debug(
+            "Accelerometer  - ad-hoc polling request sent: " f"{self.name}"
+        )
+        return self.bng.send_ad_hoc_request_accelerometer(self.name, self.vid)["data"]
 
     def is_ad_hoc_poll_request_ready(self, request_id):
         """
@@ -93,7 +117,10 @@ class Accelerometer:
             (bool): A flag which indicates if the ad-hoc polling request is complete.
         """
 
-        self.logger.debug('Accelerometer  - ad-hoc polling request checked for completion: 'f'{self.name}')
+        self.logger.debug(
+            "Accelerometer  - ad-hoc polling request checked for completion: "
+            f"{self.name}"
+        )
         return self.bng.is_ad_hoc_poll_request_ready_accelerometer(request_id)
 
     def collect_ad_hoc_poll_request(self, request_id):
@@ -107,8 +134,13 @@ class Accelerometer:
             (dict): The readings data.
         """
 
-        readings = self.bng.collect_ad_hoc_poll_request_accelerometer(request_id)['data']
-        self.logger.debug('Accelerometer  - ad-hoc polling request returned and processed: 'f'{self.name}')
+        readings = self.bng.collect_ad_hoc_poll_request_accelerometer(request_id)[
+            "data"
+        ]
+        self.logger.debug(
+            "Accelerometer  - ad-hoc polling request returned and processed: "
+            f"{self.name}"
+        )
 
         return readings
 
@@ -119,8 +151,8 @@ class Accelerometer:
         Returns:
             (list): The sensor position.
         """
-        table = self.bng.get_accelerometer_sensor_position(self.name)['data']
-        return [table['x'], table['y'], table['z']]
+        table = self.bng.get_accelerometer_sensor_position(self.name)["data"]
+        return [table["x"], table["y"], table["z"]]
 
     def get_direction(self):
         """
@@ -129,8 +161,8 @@ class Accelerometer:
         Returns:
             (list): The sensor direction.
         """
-        table = self.bng.get_accelerometer_sensor_direction(self.name)['data']
-        return [table['x'], table['y'], table['z']]
+        table = self.bng.get_accelerometer_sensor_direction(self.name)["data"]
+        return [table["x"], table["y"], table["z"]]
 
     def set_requested_update_time(self, requested_update_time):
         """
@@ -140,7 +172,9 @@ class Accelerometer:
             requested_update_time (float): The new requested update time.
         """
 
-        self.bng.set_accelerometer_requested_update_time(self.name, self.vid, requested_update_time)
+        self.bng.set_accelerometer_requested_update_time(
+            self.name, self.vid, requested_update_time
+        )
 
     def set_is_using_gravity(self, is_using_gravity):
         """
@@ -150,7 +184,9 @@ class Accelerometer:
             is_visualised(bool): A flag which indicates if this accelerometer sensor is to use gravity in the computation or not.
         """
 
-        self.bng.set_accelerometer_is_using_gravity(self.name, self.vid, is_using_gravity)
+        self.bng.set_accelerometer_is_using_gravity(
+            self.name, self.vid, is_using_gravity
+        )
 
     def set_is_visualised(self, is_visualised):
         """

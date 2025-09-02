@@ -12,6 +12,7 @@ from logging import DEBUG, getLogger
 
 import numpy as np
 from beamngpy.beamngcommon import LOGGER_ID
+import time
 
 # The maximum number of LiDAR points which can be used.
 # TODO: Make this more efficient by instead computing the number of LiDAR points based on the sensor parameter values.
@@ -20,11 +21,28 @@ MAX_LIDAR_POINTS = 2000000
 
 class Lidar:
     def __init__(
-            self, name, bng, vehicle=None, requested_update_time=0.1, update_priority=0.0,
-            pos=(0, 0, 1.7), dir=(0, -1, 0), up=(0, 0, 1),
-            vertical_resolution=64, vertical_angle=26.9, rays_per_second=2200000, frequency=20, horizontal_angle=360,
-            max_distance=120, is_using_shared_memory=True, is_visualised=True, is_annotated=False, is_static=False,
-            is_snapping_desired=False, is_force_inside_triangle=False):
+        self,
+        name,
+        bng,
+        vehicle=None,
+        requested_update_time=0.1,
+        update_priority=0.0,
+        pos=(0, 0, 1.7),
+        dir=(0, -1, 0),
+        up=(0, 0, 1),
+        vertical_resolution=64,
+        vertical_angle=26.9,
+        rays_per_second=2200000,
+        frequency=20,
+        horizontal_angle=360,
+        max_distance=120,
+        is_using_shared_memory=True,
+        is_visualised=True,
+        is_annotated=False,
+        is_static=False,
+        is_snapping_desired=False,
+        is_force_inside_triangle=False,
+    ):
         """
         Creates a LiDAR sensor.
 
@@ -50,7 +68,7 @@ class Lidar:
             is_snapping_desired (bool): A flag which indicates whether or not to snap the sensor to the nearest vehicle triangle (not used for static sensors).
             is_force_inside_triangle (bool): A flag which indicates if the sensor should be forced inside the nearest vehicle triangle (not used for static sensors).
         """
-        self.logger = getLogger(f'{LOGGER_ID}.Lidar')
+        self.logger = getLogger(f"{LOGGER_ID}.Lidar")
         self.logger.setLevel(DEBUG)
 
         # Cache some properties we will need later.
@@ -67,21 +85,49 @@ class Lidar:
         self.colour_shmem_handle = None
         if is_using_shared_memory:
             pid = os.getpid()
-            self.point_cloud_shmem_handle = '{}.{}.{}.PointCloud'.format(pid, '', name)
-            self.point_cloud_shmem = mmap.mmap(0, self.point_cloud_shmem_size, self.point_cloud_shmem_handle)
-            self.logger.debug(f'Lidar - Bound shared memory for point cloud data: {self.point_cloud_shmem_handle}')
+            self.point_cloud_shmem_handle = "{}.{}.{}.PointCloud".format(pid, "", name)
+            self.point_cloud_shmem = mmap.mmap(
+                0, self.point_cloud_shmem_size, self.point_cloud_shmem_handle
+            )
+            self.logger.debug(
+                f"Lidar - Bound shared memory for point cloud data: {self.point_cloud_shmem_handle}"
+            )
 
-            self.colour_shmem_handle = '{}.{}.{}.Colour'.format(pid, '', name)
-            self.colour_shmem = mmap.mmap(0, self.colour_shmem_size, self.colour_shmem_handle)
-            self.logger.debug(f'Lidar - Bound shared memory for colour data: {self.colour_shmem_handle}')
+            self.colour_shmem_handle = "{}.{}.{}.Colour".format(pid, "", name)
+            self.colour_shmem = mmap.mmap(
+                0, self.colour_shmem_size, self.colour_shmem_handle
+            )
+            self.logger.debug(
+                f"Lidar - Bound shared memory for colour data: {self.colour_shmem_handle}"
+            )
 
         # Create and initialise this sensor in the simulation.
         bng.open_lidar(
-            name, vehicle, is_using_shared_memory, self.point_cloud_shmem_handle, self.point_cloud_shmem_size, self.
-            colour_shmem_handle, self.colour_shmem_size, requested_update_time, update_priority, pos, dir, up,
-            vertical_resolution, vertical_angle, rays_per_second, frequency, horizontal_angle, max_distance,
-            is_visualised, is_annotated, is_static, is_snapping_desired, is_force_inside_triangle)
-        self.logger.debug('Lidar - sensor created: 'f'{self.name}')
+            name,
+            vehicle,
+            is_using_shared_memory,
+            self.point_cloud_shmem_handle,
+            self.point_cloud_shmem_size,
+            self.colour_shmem_handle,
+            self.colour_shmem_size,
+            requested_update_time,
+            update_priority,
+            pos,
+            dir,
+            up,
+            vertical_resolution,
+            vertical_angle,
+            rays_per_second,
+            frequency,
+            horizontal_angle,
+            max_distance,
+            is_visualised,
+            is_annotated,
+            is_static,
+            is_snapping_desired,
+            is_force_inside_triangle,
+        )
+        self.logger.debug("Lidar - sensor created: " f"{self.name}")
 
     def _convert_binary_to_array(self, binary):
         """
@@ -92,26 +138,12 @@ class Lidar:
         Returns:
             (dict): A dictionary containing the point cloud and colour data.
         """
-        processed_readings = dict(type='Lidar')
-
-        # Format the point cloud data.
-        floats = np.zeros(int(len(binary['pointCloud']) / 4))
-        ctr = 0
-        # Convert the binary string to a float array.
-        for i in range(0, int(len(binary['pointCloud'])), 4):
-            floats[ctr] = struct.unpack('f', binary['pointCloud'][i:i + 4])[0]
-            ctr = ctr + 1
-        points = []
-        # Convert the floats to points by collecting each triplet.
-        for i in range(0, int(len(floats) / 3), 3):
-            points.append([floats[i], floats[i + 1], floats[i + 2]])
-        processed_readings['pointCloud'] = points
-
-        # Format the corresponding colour data.
-        colour = []
-        for i in range(len(binary['colours'])):
-            colour.append(np.uint8(binary['colours'][i]))
-        processed_readings['colours'] = colour
+        processed_readings = dict(type="Lidar")
+        points = np.frombuffer(bytes(binary["pointCloud"]), dtype=np.float32)
+        processed_readings["pointCloud"] = np.reshape(points, (len(points) // 3, 3))
+        processed_readings["colours"] = np.frombuffer(
+            bytes(binary["colours"]), dtype=np.uint8
+        )
 
         return processed_readings
 
@@ -121,14 +153,18 @@ class Lidar:
         """
         # Remove the shared memory binding being used by this sensor, if applicable.
         if self.is_using_shared_memory:
-            self.logger.debug('Lidar - Unbinding shared memory: 'f'{self.point_cloud_shmem_handle}')
+            self.logger.debug(
+                "Lidar - Unbinding shared memory: " f"{self.point_cloud_shmem_handle}"
+            )
             self.point_cloud_shmem.close()
-            self.logger.debug('Lidar - Unbinding shared memory: 'f'{self.colour_shmem_handle}')
+            self.logger.debug(
+                "Lidar - Unbinding shared memory: " f"{self.colour_shmem_handle}"
+            )
             self.colour_shmem.close()
 
         # Remove this sensor from the simulation.
         self.bng.close_lidar(self.name)
-        self.logger.debug('Lidar - sensor removed: 'f'{self.name}')
+        self.logger.debug("Lidar - sensor removed: " f"{self.name}")
 
     def poll(self):
         """
@@ -138,27 +174,29 @@ class Lidar:
         Returns:
             (np.array x 2): The LiDAR point cloud and colour data.
         """
-        processed_readings = dict(type='Lidar')
+        processed_readings = dict(type="Lidar")
 
         # Get the LiDAR point cloud and colour data, and format it before returning it.
         point_cloud_data = None
         colour_data = None
         if self.is_using_shared_memory:
-            data_sizes = self.bng.poll_lidar(self.name, self.is_using_shared_memory)['data']
+            data_sizes = self.bng.poll_lidar(self.name, self.is_using_shared_memory)[
+                "data"
+            ]
             self.point_cloud_shmem.seek(0)
             point_cloud_data = self.point_cloud_shmem.read(self.point_cloud_shmem_size)
             point_cloud_data = np.frombuffer(point_cloud_data, dtype=np.float32)
-            processed_readings['pointCloud'] = point_cloud_data
-            self.logger.debug('Lidar - point cloud data read from shared memory: 'f'{self.name}')
+            processed_readings["pointCloud"] = point_cloud_data
+            # self.logger.debug('Lidar - point cloud data read from shared memory: 'f'{self.name}')
 
             self.colour_shmem.seek(0)
             colour_data = self.colour_shmem.read(self.colour_shmem_size)
             colour_data = np.frombuffer(colour_data, dtype=np.uint8)
-            processed_readings['colours'] = colour_data
-            self.logger.debug('Lidar - colour data read from shared memory: 'f'{self.name}')
+            processed_readings["colours"] = colour_data
+            # self.logger.debug('Lidar - colour data read from shared memory: 'f'{self.name}')
         else:
-            binary = self.bng.poll_lidar(self.name, self.is_using_shared_memory)['data']
-            self.logger.debug('Lidar - LiDAR data read from socket: 'f'{self.name}')
+            binary = self.bng.poll_lidar(self.name, self.is_using_shared_memory)["data"]
+            # self.logger.debug('Lidar - LiDAR data read from socket: 'f'{self.name}')
             processed_readings = self._convert_binary_to_array(binary)
 
         return processed_readings
@@ -172,8 +210,8 @@ class Lidar:
         Returns:
             (int): A unique Id number for the ad-hoc request.
         """
-        self.logger.debug('Lidar - ad-hoc polling request sent: 'f'{self.name}')
-        return self.bng.send_ad_hoc_request_lidar(self.name)['data']
+        self.logger.debug("Lidar - ad-hoc polling request sent: " f"{self.name}")
+        return self.bng.send_ad_hoc_request_lidar(self.name)["data"]
 
     def is_ad_hoc_poll_request_ready(self, request_id):
         """
@@ -185,7 +223,9 @@ class Lidar:
         Returns:
             (bool): A flag which indicates if the ad-hoc polling request is complete.
         """
-        self.logger.debug('Lidar - ad-hoc polling request checked for completion: 'f'{self.name}')
+        self.logger.debug(
+            "Lidar - ad-hoc polling request checked for completion: " f"{self.name}"
+        )
         return self.bng.is_ad_hoc_poll_request_ready_lidar(request_id)
 
     def collect_ad_hoc_poll_request(self, request_id):
@@ -198,9 +238,9 @@ class Lidar:
             (dict): A dictionary containing the LiDAR point cloud and colour data.
         """
         # Get the binary string data from the simulator.
-        binary = self.bng.collect_ad_hoc_poll_request_lidar(request_id)['data']
+        binary = self.bng.collect_ad_hoc_poll_request_lidar(request_id)["data"]
 
-        self.logger.debug('Lidar - LiDAR data read from socket: 'f'{self.name}')
+        self.logger.debug("Lidar - LiDAR data read from socket: " f"{self.name}")
         return self._convert_binary_to_array(binary)
 
     def get_requested_update_time(self):
@@ -210,7 +250,7 @@ class Lidar:
         Returns:
             (float): The requested update time.
         """
-        return self.bng.get_lidar_requested_update_time(self.name)['data']
+        return self.bng.get_lidar_requested_update_time(self.name)["data"]
 
     def get_update_priority(self):
         """
@@ -219,7 +259,7 @@ class Lidar:
         Returns:
             (float): The update priority value.
         """
-        return self.bng.get_lidar_update_priority(self.name)['data']
+        return self.bng.get_lidar_update_priority(self.name)["data"]
 
     def get_position(self):
         """
@@ -228,8 +268,8 @@ class Lidar:
         Returns:
             (list): The sensor position.
         """
-        table = self.bng.get_lidar_sensor_position(self.name)['data']
-        return [table['x'], table['y'], table['z']]
+        table = self.bng.get_lidar_sensor_position(self.name)["data"]
+        return [table["x"], table["y"], table["z"]]
 
     def get_direction(self):
         """
@@ -238,8 +278,8 @@ class Lidar:
         Returns:
             (list): The sensor direction.
         """
-        table = self.bng.get_lidar_sensor_direction(self.name)['data']
-        return [table['x'], table['y'], table['z']]
+        table = self.bng.get_lidar_sensor_direction(self.name)["data"]
+        return [table["x"], table["y"], table["z"]]
 
     def get_max_pending_requests(self):
         """
@@ -248,7 +288,7 @@ class Lidar:
         Returns:
             (int): The max pending requests value.
         """
-        return self.bng.get_lidar_max_pending_gpu_requests(self.name)['data']
+        return self.bng.get_lidar_max_pending_gpu_requests(self.name)["data"]
 
     def get_is_visualised(self):
         """
@@ -257,7 +297,7 @@ class Lidar:
         Returns:
             (bool): A flag which indicates if this LiDAR sensor is visualised or not.
         """
-        return self.bng.get_lidar_is_visualised(self.name)['data']
+        return self.bng.get_lidar_is_visualised(self.name)["data"]
 
     def get_is_annotated(self):
         """
@@ -266,7 +306,7 @@ class Lidar:
         Returns:
             (bool): A flag which indicates if this LiDAR sensor is annotated or not.
         """
-        return self.bng.get_lidar_is_annotated(self.name)['data']
+        return self.bng.get_lidar_is_annotated(self.name)["data"]
 
     def set_requested_update_time(self, requested_update_time):
         """

@@ -11,11 +11,12 @@ from .level import Level
 from .scenario import Scenario, ScenarioObject
 from .vehicle import Vehicle
 
-BINARIES = ['Bin64/BeamNG.tech.x64.exe', 'Bin64/BeamNG.drive.x64.exe']
-BINARIES_LINUX = ['BinLinux/BeamNG.tech.x64', 'BinLinux/BeamNG.drive.x64']
+BINARIES = ["Bin64/BeamNG.tech.x64.exe", "Bin64/BeamNG.drive.x64.exe"]
+BINARIES_LINUX = ["BinLinux/BeamNG.tech.x64", "BinLinux/BeamNG.drive.x64"]
 
 module_logger = logging.getLogger(f"{LOGGER_ID}.beamng")
 module_logger.setLevel(logging.DEBUG)
+
 
 def log_exception(extype, value, trace):
     """
@@ -23,6 +24,7 @@ def log_exception(extype, value, trace):
     the excepthook with `sys.excepthook = log_exception`.
     """
     module_logger.exception("Uncaught exception: ", exc_info=(extype, value, trace))
+
 
 class BeamNGpy:
     """
@@ -52,7 +54,7 @@ class BeamNGpy:
             remote (bool): Set to true if using the BeamNGpy library on a
                            different system than BeamNG.tech.
         """
-        self.logger = logging.getLogger(f'{LOGGER_ID}.BeamNGpy')
+        self.logger = logging.getLogger(f"{LOGGER_ID}.BeamNGpy")
         self.logger.setLevel(logging.DEBUG)
         self.host = host
         self.port = port
@@ -64,12 +66,14 @@ class BeamNGpy:
 
         if not self.remote:
             if not self.home:
-                self.home = ENV['BNG_HOME']
+                self.home = ENV["BNG_HOME"]
             if not self.home:
-                raise BNGValueError('No BeamNG home folder given. Either specify '
-                                    'one in the constructor or define an '
-                                    'environment variable "BNG_HOME" that '
-                                    'points to where your copy of BeamNG.* is.')
+                raise BNGValueError(
+                    "No BeamNG home folder given. Either specify "
+                    "one in the constructor or define an "
+                    'environment variable "BNG_HOME" that '
+                    "points to where your copy of BeamNG.* is."
+                )
 
             self.home = Path(self.home).resolve()
             self.binary = self.determine_binary()
@@ -83,20 +87,26 @@ class BeamNGpy:
         """
         Kills the running BeamNG.* process.
         """
-        self.logger.info('Terminating BeamNG.tech process.')
+        self.logger.info("Terminating BeamNG.tech process.")
         if self.connection:
             try:
                 self.quit_beamng()
             except ConnectionResetError:
                 self.connection = None
         if self.remote:
-            self.logger.warn('cannot kill remote BeamNG.research process, aborting subroutine')
+            self.logger.warn(
+                "cannot kill remote BeamNG.research process, aborting subroutine"
+            )
             return
         if not self.process:
             return
         if os.name == "nt":
-            with open(os.devnull, 'w') as devnull:
-                subprocess.call(['taskkill', '/F', '/T', '/PID', str(self.process.pid)], stdout=devnull, stderr=devnull)
+            with open(os.devnull, "w") as devnull:
+                subprocess.call(
+                    ["taskkill", "/F", "/T", "/PID", str(self.process.pid)],
+                    stdout=devnull,
+                    stderr=devnull,
+                )
         else:
             try:
                 os.kill(self.process.pid, signal.SIGTERM)
@@ -117,11 +127,13 @@ class BeamNGpy:
         # try to connect to existing instance
         connected = self.connection.connect_to_beamng(tries=1, log_tries=False)
         if connected:
-            self.logger.info('BeamNGpy successfully connected to existing BeamNG instance.')
+            self.logger.info(
+                "BeamNGpy successfully connected to existing BeamNG instance."
+            )
             return self
 
         if launch:
-            self.logger.info('Opening BeamNGpy instance.')
+            self.logger.info("Opening BeamNGpy instance.")
             self.start_beamng(extensions, *args, **opts)
             sleep(10)
         self.connection.connect_to_beamng()
@@ -131,7 +143,7 @@ class BeamNGpy:
         """
         Kills the BeamNG.* process.
         """
-        self.logger.info('Closing BeamNGpy instance.')
+        self.logger.info("Closing BeamNGpy instance.")
         if self.scenario:
             self.scenario.close()
             self.scenario = None
@@ -142,15 +154,15 @@ class BeamNGpy:
         Tries to find the userpath based on the beamng installation if the user
         did not provide a custom userpath.
         """
-        user = Path.home() / 'AppData'
-        user = user / 'Local'
-        if '.research' in self.binary:
-            user = user / 'BeamNG.research'
-        elif '.tech' in self.binary:
-            user = user / 'BeamNG.tech'
+        user = Path.home() / "AppData"
+        user = user / "Local"
+        if ".research" in self.binary:
+            user = user / "BeamNG.research"
+        elif ".tech" in self.binary:
+            user = user / "BeamNG.tech"
         else:
-            user = user / 'BeamNG.drive'
-        self.logger.debug(f'Userpath is set to {user.as_posix()}')
+            user = user / "BeamNG.drive"
+        self.logger.debug(f"Userpath is set to {user.as_posix()}")
         return user
 
     def determine_binary(self):
@@ -165,7 +177,7 @@ class BeamNGpy:
             BNGError: If no binary could be determined.
         """
         choice = None
-        binaries = BINARIES_LINUX if platform.system() == 'Linux' else BINARIES
+        binaries = BINARIES_LINUX if platform.system() == "Linux" else BINARIES
         for option in binaries:
             binary = self.home / option
             if binary.exists():
@@ -173,11 +185,13 @@ class BeamNGpy:
                 break
 
         if not choice:
-            raise BNGError('No BeamNG binary found in BeamNG home. Make '
-                           'sure any of these exist in the BeamNG home '
-                           f'folder: {", ".join(binaries)}')
+            raise BNGError(
+                "No BeamNG binary found in BeamNG home. Make "
+                "sure any of these exist in the BeamNG home "
+                f'folder: {", ".join(binaries)}'
+            )
 
-        self.logger.debug(f'Determined BeamNG.* binary to be: {choice}')
+        self.logger.debug(f"Determined BeamNG.* binary to be: {choice}")
         return str(choice)
 
     def prepare_call(self, extensions, *args, **usr_opts):
@@ -192,44 +206,47 @@ class BeamNGpy:
         if extensions is None:
             extensions = []
 
-        extensions.insert(0, 'tech/techCore')
+        extensions.insert(0, "tech/techCore")
         lua = ("registerCoreModule('{}');" * len(extensions))[:-1]
         lua = lua.format(*extensions)
-        call = [self.binary, '-rport', str(self.port), '-nosteam']
-        if platform.system() != 'Linux': # console is not supported for Linux hosts yet
-            call.append('-console')
+        call = [self.binary, "-rport", str(self.port), "-nosteam"]
+        if platform.system() != "Linux":  # console is not supported for Linux hosts yet
+            call.append("-console")
 
         for arg in args:
             call.append(arg)
 
-        call_opts = {'physicsfps': '4000', 'lua': lua}
-        if 'lua' in usr_opts.keys():
-            call_opts['lua'] = usr_opts['lua']
+        call_opts = {"physicsfps": "4000", "lua": lua}
+        if "lua" in usr_opts.keys():
+            call_opts["lua"] = usr_opts["lua"]
 
-        if 'physicsfps' in usr_opts.keys():
-            call_opts['physicsfps'] = usr_opts['physicsfps']
+        if "physicsfps" in usr_opts.keys():
+            call_opts["physicsfps"] = usr_opts["physicsfps"]
 
         for key, val in call_opts.items():
-            call.extend(['-' + key, val])
+            call.extend(["-" + key, val])
 
         if self.user:
-            call.append('-userpath')
+            call.append("-userpath")
             call.append(str(self.user))
-            if ' ' in str(self.user):
-                msg = 'Your configured userpath contains a space. ' \
-                      'Unfortunately, this is known to cause issues in ' \
-                      'launching BeamNG.tech. If you require a path with a ' \
-                      'space in it, you can alternatively set it manually in' \
-                      'the file "startup.ini" contained in the directory of ' \
-                      'your BeamNG.tech installtion. This would not be ' \
-                      'automatically updated if you change the `user` ' \
-                      'parameter to `BeamNGpy`, but serves as a workaround ' \
-                      'until the issue is fixed in BeamNG.tech.'
+            if " " in str(self.user):
+                msg = (
+                    "Your configured userpath contains a space. "
+                    "Unfortunately, this is known to cause issues in "
+                    "launching BeamNG.tech. If you require a path with a "
+                    "space in it, you can alternatively set it manually in"
+                    'the file "startup.ini" contained in the directory of '
+                    "your BeamNG.tech installtion. This would not be "
+                    "automatically updated if you change the `user` "
+                    "parameter to `BeamNGpy`, but serves as a workaround "
+                    "until the issue is fixed in BeamNG.tech."
+                )
                 self.logger.error(msg)
 
-        call_str = ' '.join(call)
-        self.logger.debug('Created system call for starting '
-                          f'BeamNG process: `{call_str}`')
+        call_str = " ".join(call)
+        self.logger.debug(
+            "Created system call for starting " f"BeamNG process: `{call_str}`"
+        )
         return call
 
     def start_beamng(self, extensions, *args, **opts):
@@ -239,7 +256,9 @@ class BeamNGpy:
         """
         call = self.prepare_call(extensions, *args, **opts)
 
-        if platform.system() == 'Linux': # keep the same behaviour as on Windows - do not print game logs to the Python stdout
+        if (
+            platform.system() == "Linux"
+        ):  # keep the same behaviour as on Windows - do not print game logs to the Python stdout
             self.process = subprocess.Popen(call, stdout=subprocess.DEVNULL)
         else:
             self.process = subprocess.Popen(call)
@@ -254,7 +273,7 @@ class BeamNGpy:
             A dictionary of available level names to a corresponding instance
             of the :class:`.Level` class.
         """
-        levels = self.connection.message('GetLevels')
+        levels = self.connection.message("GetLevels")
         levels = [Level.from_dict(l) for l in levels]
         levels = {l.name: l for l in levels}
         return levels
@@ -279,7 +298,7 @@ class BeamNGpy:
         if levels is None:
             levels = self.get_levels()
 
-        scenarios = self.connection.message('GetScenarios')
+        scenarios = self.connection.message("GetScenarios")
         scenarios = [Scenario.from_dict(s) for s in scenarios]
         scenarios = {s.path: s for s in scenarios if s.level in levels.keys()}
         for _, scenario in scenarios.items():
@@ -305,7 +324,7 @@ class BeamNGpy:
         else:
             level_name = level
 
-        scenarios = self.connection.message('GetScenarios')
+        scenarios = self.connection.message("GetScenarios")
         scenarios = [Scenario.from_dict(s) for s in scenarios]
         scenarios = {s.path: s for s in scenarios if s.level == level_name}
 
@@ -344,9 +363,9 @@ class BeamNGpy:
             place in, the scenario's parent level field will be filled in
             accordingly.
         """
-        scenario = self.connection.message('GetCurrentScenario')
+        scenario = self.connection.message("GetCurrentScenario")
         if not scenario:
-            raise BNGError('The current scenario could not be retrieved.')
+            raise BNGError("The current scenario could not be retrieved.")
         scenario = Scenario.from_dict(scenario)
 
         if levels is not None:
@@ -364,7 +383,7 @@ class BeamNGpy:
             class for each active vehicle. These vehicles are not connected to
             by this function.
         """
-        vehicles = self.connection.message('GetCurrentVehicles')
+        vehicles = self.connection.message("GetCurrentVehicles")
         return vehicles
 
     def get_current_vehicles(self):
@@ -376,14 +395,14 @@ class BeamNGpy:
         """
         Hides the HUD in the simulator.
         """
-        data = dict(type='HideHUD')
+        data = dict(type="HideHUD")
         self.connection.send(data)
 
     def show_hud(self):
         """
         Shows the HUD in the simulator.
         """
-        data = dict(type='ShowHUD')
+        data = dict(type="ShowHUD")
         self.connection.send(data)
 
     def load_scenario(self, scenario):
@@ -399,17 +418,17 @@ class BeamNGpy:
             if vehicle.connection:
                 vehicle.disconnect()
 
-        data = {'type': 'LoadScenario', 'path': scenario.path}
+        data = {"type": "LoadScenario", "path": scenario.path}
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'MapLoaded'
+        assert resp["type"] == "MapLoaded"
         self.logger.info("Loaded map.")
         flags = scenario.get_engine_flags()
         self.set_engine_flags(flags)
         self.scenario = scenario
         self.scenario.connect(self)
 
-    @ack('SetEngineFlags')
+    @ack("SetEngineFlags")
     def set_engine_flags(self, flags):
         """
         Sets flags in the simulation engine. Flags are given as key/value pairs
@@ -419,60 +438,83 @@ class BeamNGpy:
          * ``annotations``: Whether pixel-wise annotation should be enabled.
 
         """
-        flags = dict(type='EngineFlags', flags=flags)
-        self.logger.debug(f'set following engine flags: {flags}')
+        flags = dict(type="EngineFlags", flags=flags)
+        self.logger.debug(f"set following engine flags: {flags}")
         self.connection.send(flags)
 
-    @ack('OpenedCamera')
-    def open_camera(self, name, vehicle, requested_update_time, update_priority, size, field_of_view_y, near_far_planes, pos, dir, up, is_using_shared_memory,
-        colour_shmem_handle, colour_shmem_size, annotation_shmem_handle, annotation_shmem_size, depth_shmem_handle, depth_shmem_size, is_render_colours,
-        is_render_annotations, is_render_instance, is_render_depth, is_visualised, is_static, is_snapping_desired, is_force_inside_triangle):
-
-        data = dict(type='OpenCamera')
-        data['vid'] = 0
+    @ack("OpenedCamera")
+    def open_camera(
+        self,
+        name,
+        vehicle,
+        requested_update_time,
+        update_priority,
+        size,
+        field_of_view_y,
+        near_far_planes,
+        pos,
+        dir,
+        up,
+        is_using_shared_memory,
+        colour_shmem_handle,
+        colour_shmem_size,
+        annotation_shmem_handle,
+        annotation_shmem_size,
+        depth_shmem_handle,
+        depth_shmem_size,
+        is_render_colours,
+        is_render_annotations,
+        is_render_instance,
+        is_render_depth,
+        is_visualised,
+        is_static,
+        is_snapping_desired,
+        is_force_inside_triangle,
+    ):
+        data = dict(type="OpenCamera")
+        data["vid"] = 0
         if vehicle is not None:
-            data['vid'] = vehicle.vid
-        data['name'] = name
-        data['updateTime'] = requested_update_time
-        data['priority'] = update_priority
-        data['size'] = size
-        data['fovY'] = field_of_view_y
-        data['nearFarPlanes'] = near_far_planes
-        data['pos'] = pos
-        data['dir'] = dir
-        data['up'] = up
-        data['useSharedMemory'] = is_using_shared_memory
-        data['colourShmemName'] = colour_shmem_handle
-        data['colourShmemSize'] = colour_shmem_size
-        data['annotationShmemName'] = annotation_shmem_handle
-        data['annotationShmemSize'] = annotation_shmem_size
-        data['depthShmemName'] = depth_shmem_handle
-        data['depthShmemSize'] = depth_shmem_size
-        data['renderColours'] = is_render_colours
-        data['renderAnnotations'] = is_render_annotations
-        data['renderInstance'] = is_render_instance
-        data['renderDepth'] = is_render_depth
-        data['isVisualised'] = is_visualised
-        data['isStatic'] = is_static
-        data['isSnappingDesired'] = is_snapping_desired
-        data['isForceInsideTriangle'] = is_force_inside_triangle
+            data["vid"] = vehicle.vid
+        data["name"] = name
+        data["updateTime"] = requested_update_time
+        data["priority"] = update_priority
+        data["size"] = size
+        data["fovY"] = field_of_view_y
+        data["nearFarPlanes"] = near_far_planes
+        data["pos"] = pos
+        data["dir"] = dir
+        data["up"] = up
+        data["useSharedMemory"] = is_using_shared_memory
+        data["colourShmemName"] = colour_shmem_handle
+        data["colourShmemSize"] = colour_shmem_size
+        data["annotationShmemName"] = annotation_shmem_handle
+        data["annotationShmemSize"] = annotation_shmem_size
+        data["depthShmemName"] = depth_shmem_handle
+        data["depthShmemSize"] = depth_shmem_size
+        data["renderColours"] = is_render_colours
+        data["renderAnnotations"] = is_render_annotations
+        data["renderInstance"] = is_render_instance
+        data["renderDepth"] = is_render_depth
+        data["isVisualised"] = is_visualised
+        data["isStatic"] = is_static
+        data["isSnappingDesired"] = is_snapping_desired
+        data["isForceInsideTriangle"] = is_force_inside_triangle
         self.connection.send(data)
         self.logger.info(f'Opened Camera: "{name}')
 
-    @ack('ClosedCamera')
+    @ack("ClosedCamera")
     def close_camera(self, name):
-        data = dict(type='CloseCamera')
-        data['name'] = name
+        data = dict(type="CloseCamera")
+        data["name"] = name
         self.connection.send(data)
         self.logger.info(f'Closed Camera: "{name}"')
 
-    @ack('PolledCamera')
+    @ack("PolledCamera")
     def poll_camera(self, name, is_using_shared_memory):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='PollCamera')
-        data['name'] = name
-        data['isUsingSharedMemory'] = is_using_shared_memory
+        data = dict(type="PollCamera")
+        data["name"] = name
+        data["isUsingSharedMemory"] = is_using_shared_memory
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -480,12 +522,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedSendAdHocRequestCamera')
+    @ack("CompletedSendAdHocRequestCamera")
     def send_ad_hoc_request_camera(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SendAdHocRequestCamera')
-        data['name'] = name
+        data = dict(type="SendAdHocRequestCamera")
+        data["name"] = name
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -493,12 +534,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedIsAdHocPollRequestReadyCamera')
+    @ack("CompletedIsAdHocPollRequestReadyCamera")
     def is_ad_hoc_poll_request_ready_camera(self, request_id):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='IsAdHocPollRequestReadyCamera')
-        data['requestId'] = request_id
+        data = dict(type="IsAdHocPollRequestReadyCamera")
+        data["requestId"] = request_id
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -506,12 +546,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedCollectAdHocPollRequestCamera')
+    @ack("CompletedCollectAdHocPollRequestCamera")
     def collect_ad_hoc_poll_request_camera(self, request_id):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='CollectAdHocPollRequestCamera')
-        data['requestId'] = request_id
+        data = dict(type="CollectAdHocPollRequestCamera")
+        data["requestId"] = request_id
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -519,12 +558,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetFullCameraRequest')
+    @ack("CompletedGetFullCameraRequest")
     def get_full_camera_request(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetFullCameraRequest')
-        data['name'] = name
+        data = dict(type="GetFullCameraRequest")
+        data["name"] = name
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -532,15 +570,14 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedCameraWorldPointToPixel')
+    @ack("CompletedCameraWorldPointToPixel")
     def camera_world_point_to_pixel(self, name, point):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='CameraWorldPointToPixel')
-        data['name'] = name
-        data['pointX'] = point[0]
-        data['pointY'] = point[1]
-        data['pointZ'] = point[2]
+        data = dict(type="CameraWorldPointToPixel")
+        data["name"] = name
+        data["pointX"] = point[0]
+        data["pointY"] = point[1]
+        data["pointZ"] = point[2]
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -548,12 +585,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetCameraSensorPosition')
+    @ack("CompletedGetCameraSensorPosition")
     def get_camera_sensor_position(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetCameraSensorPosition')
-        data['name'] = name
+        data = dict(type="GetCameraSensorPosition")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -561,12 +597,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetCameraSensorDirection')
+    @ack("CompletedGetCameraSensorDirection")
     def get_camera_sensor_direction(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetCameraSensorDirection')
-        data['name'] = name
+        data = dict(type="GetCameraSensorDirection")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -574,12 +609,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetCameraSensorUp')
+    @ack("CompletedGetCameraSensorUp")
     def get_camera_sensor_up(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetCameraSensorUp')
-        data['name'] = name
+        data = dict(type="GetCameraSensorUp")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -587,12 +621,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetCameraMaxPendingGpuRequests')
+    @ack("CompletedGetCameraMaxPendingGpuRequests")
     def get_camera_max_pending_gpu_requests(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetCameraMaxPendingGpuRequests')
-        data['name'] = name
+        data = dict(type="GetCameraMaxPendingGpuRequests")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -600,12 +633,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetCameraRequestedUpdateTime')
+    @ack("CompletedGetCameraRequestedUpdateTime")
     def get_camera_requested_update_time(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetCameraRequestedUpdateTime')
-        data['name'] = name
+        data = dict(type="GetCameraRequestedUpdateTime")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -613,12 +645,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetCameraUpdatePriority')
+    @ack("CompletedGetCameraUpdatePriority")
     def get_camera_update_priority(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetCameraUpdatePriority')
-        data['name'] = name
+        data = dict(type="GetCameraUpdatePriority")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -626,114 +657,129 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedSetCameraSensorPosition')
+    @ack("CompletedSetCameraSensorPosition")
     def set_camera_sensor_position(self, name, pos):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetCameraSensorPosition')
-        data['name'] = name
-        data['posX'] = pos[0]
-        data['posY'] = pos[1]
-        data['posZ'] = pos[2]
+        data = dict(type="SetCameraSensorPosition")
+        data["name"] = name
+        data["posX"] = pos[0]
+        data["posY"] = pos[1]
+        data["posZ"] = pos[2]
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetCameraSensorDirection')
+    @ack("CompletedSetCameraSensorDirection")
     def set_camera_sensor_direction(self, name, dir):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetCameraSensorDirection')
-        data['name'] = name
-        data['dirX'] = dir[0]
-        data['dirY'] = dir[1]
-        data['dirZ'] = dir[2]
+        data = dict(type="SetCameraSensorDirection")
+        data["name"] = name
+        data["dirX"] = dir[0]
+        data["dirY"] = dir[1]
+        data["dirZ"] = dir[2]
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetCameraSensorUp')
+    @ack("CompletedSetCameraSensorUp")
     def set_camera_sensor_up(self, name, up):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetCameraSensorUp')
-        data['name'] = name
-        data['upX'] = up[0]
-        data['upY'] = up[1]
-        data['upZ'] = up[2]
+        data = dict(type="SetCameraSensorUp")
+        data["name"] = name
+        data["upX"] = up[0]
+        data["upY"] = up[1]
+        data["upZ"] = up[2]
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetCameraMaxPendingGpuRequests')
+    @ack("CompletedSetCameraMaxPendingGpuRequests")
     def set_camera_max_pending_gpu_requests(self, name, max_pending_gpu_requests):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetCameraMaxPendingGpuRequests')
-        data['name'] = name
-        data['maxPendingGpuRequests'] = max_pending_gpu_requests
+        data = dict(type="SetCameraMaxPendingGpuRequests")
+        data["name"] = name
+        data["maxPendingGpuRequests"] = max_pending_gpu_requests
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetCameraRequestedUpdateTime')
+    @ack("CompletedSetCameraRequestedUpdateTime")
     def set_camera_requested_update_time(self, name, requested_update_time):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetCameraRequestedUpdateTime')
-        data['name'] = name
-        data['updateTime'] = requested_update_time
+        data = dict(type="SetCameraRequestedUpdateTime")
+        data["name"] = name
+        data["updateTime"] = requested_update_time
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetCameraUpdatePriority')
+    @ack("CompletedSetCameraUpdatePriority")
     def set_camera_update_priority(self, name, update_priority):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetCameraUpdatePriority')
-        data['name'] = name
-        data['updatePriority'] = update_priority
+        data = dict(type="SetCameraUpdatePriority")
+        data["name"] = name
+        data["updatePriority"] = update_priority
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('OpenedLidar')
-    def open_lidar(self, name, vehicle, is_using_shared_memory, point_cloud_shmem_handle, point_cloud_shmem_size,
-                   colour_shmem_handle, colour_shmem_size, requested_update_time, update_priority, pos, dir, up,
-                   vertical_resolution, vertical_angle, rays_per_second, frequency, horizontal_angle, max_distance,
-                   is_visualised, is_annotated, is_static, is_snapping_desired, is_force_inside_triangle):
-
-        data = dict(type='OpenLidar')
-        data['vid'] = 0
+    @ack("OpenedLidar")
+    def open_lidar(
+        self,
+        name,
+        vehicle,
+        is_using_shared_memory,
+        point_cloud_shmem_handle,
+        point_cloud_shmem_size,
+        colour_shmem_handle,
+        colour_shmem_size,
+        requested_update_time,
+        update_priority,
+        pos,
+        dir,
+        up,
+        vertical_resolution,
+        vertical_angle,
+        rays_per_second,
+        frequency,
+        horizontal_angle,
+        max_distance,
+        is_visualised,
+        is_annotated,
+        is_static,
+        is_snapping_desired,
+        is_force_inside_triangle,
+    ):
+        data = dict(type="OpenLidar")
+        data["vid"] = 0
         if vehicle is not None:
-            data['vid'] = vehicle.vid
-        data['useSharedMemory'] = is_using_shared_memory
-        data['name'] = name
-        data['pointCloudShmemHandle'] = point_cloud_shmem_handle
-        data['pointCloudShmemSize'] = point_cloud_shmem_size
-        data['colourShmemHandle'] = colour_shmem_handle
-        data['colourShmemSize'] = colour_shmem_size
-        data['updateTime'] = requested_update_time
-        data['priority'] = update_priority
-        data['pos'] = pos
-        data['dir'] = dir
-        data['up'] = up
-        data['vRes'] = vertical_resolution
-        data['vAngle'] = vertical_angle
-        data['rps'] = rays_per_second
-        data['hz'] = frequency
-        data['hAngle'] = horizontal_angle
-        data['maxDist'] = max_distance
-        data['isVisualised'] = is_visualised
-        data['isAnnotated'] = is_annotated
-        data['isStatic'] = is_static
-        data['isSnappingDesired'] = is_snapping_desired
-        data['isForceInsideTriangle'] = is_force_inside_triangle
+            data["vid"] = vehicle.vid
+        data["useSharedMemory"] = is_using_shared_memory
+        data["name"] = name
+        data["pointCloudShmemHandle"] = point_cloud_shmem_handle
+        data["pointCloudShmemSize"] = point_cloud_shmem_size
+        data["colourShmemHandle"] = colour_shmem_handle
+        data["colourShmemSize"] = colour_shmem_size
+        data["updateTime"] = requested_update_time
+        data["priority"] = update_priority
+        data["pos"] = pos
+        data["dir"] = dir
+        data["up"] = up
+        data["vRes"] = vertical_resolution
+        data["vAngle"] = vertical_angle
+        data["rps"] = rays_per_second
+        data["hz"] = frequency
+        data["hAngle"] = horizontal_angle
+        data["maxDist"] = max_distance
+        data["isVisualised"] = is_visualised
+        data["isAnnotated"] = is_annotated
+        data["isStatic"] = is_static
+        data["isSnappingDesired"] = is_snapping_desired
+        data["isForceInsideTriangle"] = is_force_inside_triangle
         self.connection.send(data)
         self.logger.info(f'Opened lidar: "{name}')
 
-    @ack('ClosedLidar')
+    @ack("ClosedLidar")
     def close_lidar(self, name):
         """
         Closes the Lidar instance of the given name in the simulator.
@@ -741,18 +787,17 @@ class BeamNGpy:
         Args:
             name (str): The name of the Lidar instance to close.
         """
-        data = dict(type='CloseLidar')
-        data['name'] = name
+        data = dict(type="CloseLidar")
+        data["name"] = name
         self.connection.send(data)
         self.logger.info(f'Closed lidar: "{name}"')
 
-    @ack('PolledLidar')
+    @ack("PolledLidar")
     def poll_lidar(self, name, is_using_shared_memory):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='PollLidar')
-        data['name'] = name
-        data['isUsingSharedMemory'] = is_using_shared_memory
+        data = dict(type="PollLidar")
+        data["name"] = name
+        data["isUsingSharedMemory"] = is_using_shared_memory
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -760,12 +805,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedSendAdHocRequestLidar')
+    @ack("CompletedSendAdHocRequestLidar")
     def send_ad_hoc_request_lidar(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SendAdHocRequestLidar')
-        data['name'] = name
+        data = dict(type="SendAdHocRequestLidar")
+        data["name"] = name
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -773,12 +817,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedIsAdHocPollRequestReadyLidar')
+    @ack("CompletedIsAdHocPollRequestReadyLidar")
     def is_ad_hoc_poll_request_ready_lidar(self, request_id):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='IsAdHocPollRequestReadyLidar')
-        data['requestId'] = request_id
+        data = dict(type="IsAdHocPollRequestReadyLidar")
+        data["requestId"] = request_id
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -786,12 +829,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedCollectAdHocPollRequestLidar')
+    @ack("CompletedCollectAdHocPollRequestLidar")
     def collect_ad_hoc_poll_request_lidar(self, request_id):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='CollectAdHocPollRequestLidar')
-        data['requestId'] = request_id
+        data = dict(type="CollectAdHocPollRequestLidar")
+        data["requestId"] = request_id
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -799,12 +841,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetLidarSensorPosition')
+    @ack("CompletedGetLidarSensorPosition")
     def get_lidar_sensor_position(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetLidarSensorPosition')
-        data['name'] = name
+        data = dict(type="GetLidarSensorPosition")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -812,12 +853,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetLidarSensorDirection')
+    @ack("CompletedGetLidarSensorDirection")
     def get_lidar_sensor_direction(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetLidarSensorDirection')
-        data['name'] = name
+        data = dict(type="GetLidarSensorDirection")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -825,12 +865,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetLidarMaxPendingGpuRequests')
+    @ack("CompletedGetLidarMaxPendingGpuRequests")
     def get_lidar_max_pending_gpu_requests(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetLidarMaxPendingGpuRequests')
-        data['name'] = name
+        data = dict(type="GetLidarMaxPendingGpuRequests")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -838,12 +877,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetLidarRequestedUpdateTime')
+    @ack("CompletedGetLidarRequestedUpdateTime")
     def get_lidar_requested_update_time(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetLidarRequestedUpdateTime')
-        data['name'] = name
+        data = dict(type="GetLidarRequestedUpdateTime")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -851,12 +889,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetLidarUpdatePriority')
+    @ack("CompletedGetLidarUpdatePriority")
     def get_lidar_update_priority(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetLidarUpdatePriority')
-        data['name'] = name
+        data = dict(type="GetLidarUpdatePriority")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -864,12 +901,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetLidarVerticalResolution')
+    @ack("CompletedGetLidarVerticalResolution")
     def get_lidar_vertical_resolution(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetLidarVerticalResolution')
-        data['name'] = name
+        data = dict(type="GetLidarVerticalResolution")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -877,12 +913,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetLidarRaysPerSecond')
+    @ack("CompletedGetLidarRaysPerSecond")
     def get_lidar_rays_per_second(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetLidarRaysPerSecond')
-        data['name'] = name
+        data = dict(type="GetLidarRaysPerSecond")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -890,12 +925,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetLidarFrequency')
+    @ack("CompletedGetLidarFrequency")
     def get_lidar_frequency(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetLidarFrequency')
-        data['name'] = name
+        data = dict(type="GetLidarFrequency")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -903,12 +937,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetLidarMaxDistance')
+    @ack("CompletedGetLidarMaxDistance")
     def get_lidar_max_distance(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetLidarMaxDistance')
-        data['name'] = name
+        data = dict(type="GetLidarMaxDistance")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -916,12 +949,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetLidarIsVisualised')
+    @ack("CompletedGetLidarIsVisualised")
     def get_lidar_is_visualised(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetLidarIsVisualised')
-        data['name'] = name
+        data = dict(type="GetLidarIsVisualised")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -929,12 +961,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetLidarIsAnnotated')
+    @ack("CompletedGetLidarIsAnnotated")
     def get_lidar_is_annotated(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetLidarIsAnnotated')
-        data['name'] = name
+        data = dict(type="GetLidarIsAnnotated")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -942,154 +973,163 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedSetLidarVerticalResolution')
+    @ack("CompletedSetLidarVerticalResolution")
     def set_lidar_vertical_resolution(self, name, vertical_resolution):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetLidarVerticalResolution')
-        data['name'] = name
-        data['verticalResolution'] = vertical_resolution
+        data = dict(type="SetLidarVerticalResolution")
+        data["name"] = name
+        data["verticalResolution"] = vertical_resolution
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetLidarRaysPerSecond')
+    @ack("CompletedSetLidarRaysPerSecond")
     def set_lidar_rays_per_second(self, name, rays_per_second):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetLidarRaysPerSecond')
-        data['name'] = name
-        data['raysPerSecond'] = rays_per_second
+        data = dict(type="SetLidarRaysPerSecond")
+        data["name"] = name
+        data["raysPerSecond"] = rays_per_second
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetLidarFrequency')
+    @ack("CompletedSetLidarFrequency")
     def set_lidar_frequency(self, name, frequency):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetLidarFrequency')
-        data['name'] = name
-        data['frequency'] = frequency
+        data = dict(type="SetLidarFrequency")
+        data["name"] = name
+        data["frequency"] = frequency
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetLidarMaxDistance')
+    @ack("CompletedSetLidarMaxDistance")
     def set_lidar_max_distance(self, name, max_distance):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetLidarMaxDistance')
-        data['name'] = name
-        data['maxDistance'] = max_distance
+        data = dict(type="SetLidarMaxDistance")
+        data["name"] = name
+        data["maxDistance"] = max_distance
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetLidarIsVisualised')
+    @ack("CompletedSetLidarIsVisualised")
     def set_lidar_is_visualised(self, name, is_visualised):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetLidarIsVisualised')
-        data['name'] = name
-        data['isVisualised'] = is_visualised
+        data = dict(type="SetLidarIsVisualised")
+        data["name"] = name
+        data["isVisualised"] = is_visualised
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetLidarIsAnnotated')
+    @ack("CompletedSetLidarIsAnnotated")
     def set_lidar_is_annotated(self, name, is_annotated):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetLidarIsAnnotated')
-        data['name'] = name
-        data['isAnnotated'] = is_annotated
+        data = dict(type="SetLidarIsAnnotated")
+        data["name"] = name
+        data["isAnnotated"] = is_annotated
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetLidarMaxPendingGpuRequests')
+    @ack("CompletedSetLidarMaxPendingGpuRequests")
     def set_lidar_max_pending_gpu_requests(self, name, max_pending_gpu_requests):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetLidarMaxPendingGpuRequests')
-        data['name'] = name
-        data['maxPendingGpuRequests'] = max_pending_gpu_requests
+        data = dict(type="SetLidarMaxPendingGpuRequests")
+        data["name"] = name
+        data["maxPendingGpuRequests"] = max_pending_gpu_requests
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetLidarRequestedUpdateTime')
+    @ack("CompletedSetLidarRequestedUpdateTime")
     def set_lidar_requested_update_time(self, name, requested_update_time):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetLidarRequestedUpdateTime')
-        data['name'] = name
-        data['updateTime'] = requested_update_time
+        data = dict(type="SetLidarRequestedUpdateTime")
+        data["name"] = name
+        data["updateTime"] = requested_update_time
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetLidarUpdatePriority')
+    @ack("CompletedSetLidarUpdatePriority")
     def set_lidar_update_priority(self, name, update_priority):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetLidarUpdatePriority')
-        data['name'] = name
-        data['updatePriority'] = update_priority
+        data = dict(type="SetLidarUpdatePriority")
+        data["name"] = name
+        data["updatePriority"] = update_priority
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('OpenedUltrasonic')
+    @ack("OpenedUltrasonic")
     def open_ultrasonic(
-            self, name, vehicle, requested_update_time, update_priority, pos, dir, up, size, field_of_view_y,
-            near_far_planes, range_roundness, range_cutoff_sensitivity, range_shape, range_focus, range_min_cutoff,
-            range_direct_max_cutoff, sensitivity, fixed_window_size, is_visualised, is_static, is_snapping_desired,
-            is_force_inside_triangle):
-
-        data = dict(type='OpenUltrasonic')
-        data['name'] = name
-        data['vid'] = 0
+        self,
+        name,
+        vehicle,
+        requested_update_time,
+        update_priority,
+        pos,
+        dir,
+        up,
+        size,
+        field_of_view_y,
+        near_far_planes,
+        range_roundness,
+        range_cutoff_sensitivity,
+        range_shape,
+        range_focus,
+        range_min_cutoff,
+        range_direct_max_cutoff,
+        sensitivity,
+        fixed_window_size,
+        is_visualised,
+        is_static,
+        is_snapping_desired,
+        is_force_inside_triangle,
+    ):
+        data = dict(type="OpenUltrasonic")
+        data["name"] = name
+        data["vid"] = 0
         if vehicle is not None:
-            data['vid'] = vehicle.vid
-        data['updateTime'] = requested_update_time
-        data['priority'] = update_priority
-        data['pos'] = pos
-        data['dir'] = dir
-        data['up'] = up
-        data['size'] = size
-        data['fovY'] = field_of_view_y
-        data['near_far_planes'] = near_far_planes
-        data['range_roundness'] = range_roundness
-        data['range_cutoff_sensitivity'] = range_cutoff_sensitivity
-        data['range_shape'] = range_shape
-        data['range_focus'] = range_focus
-        data['range_min_cutoff'] = range_min_cutoff
-        data['range_direct_max_cutoff'] = range_direct_max_cutoff
-        data['sensitivity'] = sensitivity
-        data['fixed_window_size'] = fixed_window_size
-        data['isVisualised'] = is_visualised
-        data['isStatic'] = is_static
-        data['isSnappingDesired'] = is_snapping_desired
-        data['isForceInsideTriangle'] = is_force_inside_triangle
+            data["vid"] = vehicle.vid
+        data["updateTime"] = requested_update_time
+        data["priority"] = update_priority
+        data["pos"] = pos
+        data["dir"] = dir
+        data["up"] = up
+        data["size"] = size
+        data["fovY"] = field_of_view_y
+        data["near_far_planes"] = near_far_planes
+        data["range_roundness"] = range_roundness
+        data["range_cutoff_sensitivity"] = range_cutoff_sensitivity
+        data["range_shape"] = range_shape
+        data["range_focus"] = range_focus
+        data["range_min_cutoff"] = range_min_cutoff
+        data["range_direct_max_cutoff"] = range_direct_max_cutoff
+        data["sensitivity"] = sensitivity
+        data["fixed_window_size"] = fixed_window_size
+        data["isVisualised"] = is_visualised
+        data["isStatic"] = is_static
+        data["isSnappingDesired"] = is_snapping_desired
+        data["isForceInsideTriangle"] = is_force_inside_triangle
 
         self.connection.send(data)
         self.logger.info(f'Opened ultrasonic sensor: "{name}')
 
-    @ack('ClosedUltrasonic')
+    @ack("ClosedUltrasonic")
     def close_ultrasonic(self, name):
-        data = dict(type='CloseUltrasonic')
-        data['name'] = name
+        data = dict(type="CloseUltrasonic")
+        data["name"] = name
         self.connection.send(data)
         self.logger.info(f'Closed ultrasonic sensor: "{name}"')
 
-    @ack('PolledUltrasonic')
+    @ack("PolledUltrasonic")
     def poll_ultrasonic(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='PollUltrasonic')
-        data['name'] = name
+        data = dict(type="PollUltrasonic")
+        data["name"] = name
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -1097,12 +1137,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedSendAdHocRequestUltrasonic')
+    @ack("CompletedSendAdHocRequestUltrasonic")
     def send_ad_hoc_request_ultrasonic(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SendAdHocRequestUltrasonic')
-        data['name'] = name
+        data = dict(type="SendAdHocRequestUltrasonic")
+        data["name"] = name
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -1110,12 +1149,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedIsAdHocPollRequestReadyUltrasonic')
+    @ack("CompletedIsAdHocPollRequestReadyUltrasonic")
     def is_ad_hoc_poll_request_ready_ultrasonic(self, request_id):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='IsAdHocPollRequestReadyUltrasonic')
-        data['requestId'] = request_id
+        data = dict(type="IsAdHocPollRequestReadyUltrasonic")
+        data["requestId"] = request_id
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -1123,12 +1161,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedCollectAdHocPollRequestUltrasonic')
+    @ack("CompletedCollectAdHocPollRequestUltrasonic")
     def collect_ad_hoc_poll_request_ultrasonic(self, request_id):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='CollectAdHocPollRequestUltrasonic')
-        data['requestId'] = request_id
+        data = dict(type="CollectAdHocPollRequestUltrasonic")
+        data["requestId"] = request_id
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -1136,12 +1173,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetUltrasonicSensorPosition')
+    @ack("CompletedGetUltrasonicSensorPosition")
     def get_ultrasonic_sensor_position(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetUltrasonicSensorPosition')
-        data['name'] = name
+        data = dict(type="GetUltrasonicSensorPosition")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -1149,12 +1185,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetUltrasonicSensorDirection')
+    @ack("CompletedGetUltrasonicSensorDirection")
     def get_ultrasonic_sensor_direction(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetUltrasonicSensorDirection')
-        data['name'] = name
+        data = dict(type="GetUltrasonicSensorDirection")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -1162,12 +1197,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetUltrasonicMaxPendingGpuRequests')
+    @ack("CompletedGetUltrasonicMaxPendingGpuRequests")
     def get_ultrasonic_max_pending_gpu_requests(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetUltrasonicMaxPendingGpuRequests')
-        data['name'] = name
+        data = dict(type="GetUltrasonicMaxPendingGpuRequests")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -1175,12 +1209,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetUltrasonicRequestedUpdateTime')
+    @ack("CompletedGetUltrasonicRequestedUpdateTime")
     def get_ultrasonic_requested_update_time(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetUltrasonicRequestedUpdateTime')
-        data['name'] = name
+        data = dict(type="GetUltrasonicRequestedUpdateTime")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -1188,12 +1221,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetUltrasonicUpdatePriority')
+    @ack("CompletedGetUltrasonicUpdatePriority")
     def get_ultrasonic_update_priority(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetUltrasonicUpdatePriority')
-        data['name'] = name
+        data = dict(type="GetUltrasonicUpdatePriority")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -1201,12 +1233,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetUltrasonicIsVisualised')
+    @ack("CompletedGetUltrasonicIsVisualised")
     def get_ultrasonic_is_visualised(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetUltrasonicIsVisualised')
-        data['name'] = name
+        data = dict(type="GetUltrasonicIsVisualised")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -1214,80 +1245,87 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedSetUltrasonicMaxPendingGpuRequests')
+    @ack("CompletedSetUltrasonicMaxPendingGpuRequests")
     def set_ultrasonic_max_pending_gpu_requests(self, name, max_pending_gpu_requests):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetUltrasonicMaxPendingGpuRequests')
-        data['name'] = name
-        data['maxPendingGpuRequests'] = max_pending_gpu_requests
+        data = dict(type="SetUltrasonicMaxPendingGpuRequests")
+        data["name"] = name
+        data["maxPendingGpuRequests"] = max_pending_gpu_requests
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetUltrasonicRequestedUpdateTime')
+    @ack("CompletedSetUltrasonicRequestedUpdateTime")
     def set_ultrasonic_requested_update_time(self, name, requested_update_time):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetUltrasonicRequestedUpdateTime')
-        data['name'] = name
-        data['updateTime'] = requested_update_time
+        data = dict(type="SetUltrasonicRequestedUpdateTime")
+        data["name"] = name
+        data["updateTime"] = requested_update_time
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetUltrasonicUpdatePriority')
+    @ack("CompletedSetUltrasonicUpdatePriority")
     def set_ultrasonic_update_priority(self, name, update_priority):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetUltrasonicUpdatePriority')
-        data['name'] = name
-        data['updatePriority'] = update_priority
+        data = dict(type="SetUltrasonicUpdatePriority")
+        data["name"] = name
+        data["updatePriority"] = update_priority
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetUltrasonicIsVisualised')
+    @ack("CompletedSetUltrasonicIsVisualised")
     def set_ultrasonic_is_visualised(self, name, is_visualised):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetUltrasonicIsVisualised')
-        data['name'] = name
-        data['isVisualised'] = is_visualised
+        data = dict(type="SetUltrasonicIsVisualised")
+        data["name"] = name
+        data["isVisualised"] = is_visualised
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('OpenedAccelerometer')
-    def open_accelerometer(self, name, vid, requested_update_time, pos, dir, up, is_using_gravity, is_visualised, is_snapping_desired, is_force_inside_triangle):
-        data = dict(type='OpenAccelerometer')
-        data['name'] = name
-        data['vid'] = vid
-        data['updateTime'] = requested_update_time
-        data['pos'] = pos
-        data['dir'] = dir
-        data['up'] = up
-        data['isUsingGravity'] = is_using_gravity
-        data['isVisualised'] = is_visualised
-        data['isSnappingDesired'] = is_snapping_desired
-        data['isForceInsideTriangle'] = is_force_inside_triangle
+    @ack("OpenedAccelerometer")
+    def open_accelerometer(
+        self,
+        name,
+        vid,
+        requested_update_time,
+        pos,
+        dir,
+        up,
+        is_using_gravity,
+        is_visualised,
+        is_snapping_desired,
+        is_force_inside_triangle,
+    ):
+        data = dict(type="OpenAccelerometer")
+        data["name"] = name
+        data["vid"] = vid
+        data["updateTime"] = requested_update_time
+        data["pos"] = pos
+        data["dir"] = dir
+        data["up"] = up
+        data["isUsingGravity"] = is_using_gravity
+        data["isVisualised"] = is_visualised
+        data["isSnappingDesired"] = is_snapping_desired
+        data["isForceInsideTriangle"] = is_force_inside_triangle
         self.connection.send(data)
         self.logger.info(f'Opened accelerometer sensor: "{name}')
 
-    @ack('ClosedAccelerometer')
+    @ack("ClosedAccelerometer")
     def close_accelerometer(self, name, vid):
-        data = dict(type='CloseAccelerometer')
-        data['name'] = name
-        data['vid'] = vid
+        data = dict(type="CloseAccelerometer")
+        data["name"] = name
+        data["vid"] = vid
         self.connection.send(data)
         self.logger.info(f'Closed accelerometer sensor: "{name}"')
 
-    @ack('PolledAccelerometer')
+    @ack("PolledAccelerometer")
     def poll_accelerometer(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='PollAccelerometer')
-        data['name'] = name
+        data = dict(type="PollAccelerometer")
+        data["name"] = name
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -1295,13 +1333,12 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedSendAdHocRequestAccelerometer')
+    @ack("CompletedSendAdHocRequestAccelerometer")
     def send_ad_hoc_request_accelerometer(self, name, vid):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SendAdHocRequestAccelerometer')
-        data['name'] = name
-        data['vid'] = vid
+        data = dict(type="SendAdHocRequestAccelerometer")
+        data["name"] = name
+        data["vid"] = vid
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -1309,12 +1346,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedIsAdHocPollRequestReadyAccelerometer')
+    @ack("CompletedIsAdHocPollRequestReadyAccelerometer")
     def is_ad_hoc_poll_request_ready_accelerometer(self, request_id):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='IsAdHocPollRequestReadyAccelerometer')
-        data['requestId'] = request_id
+        data = dict(type="IsAdHocPollRequestReadyAccelerometer")
+        data["requestId"] = request_id
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -1322,12 +1358,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedCollectAdHocPollRequestAccelerometer')
+    @ack("CompletedCollectAdHocPollRequestAccelerometer")
     def collect_ad_hoc_poll_request_accelerometer(self, request_id):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='CollectAdHocPollRequestAccelerometer')
-        data['requestId'] = request_id
+        data = dict(type="CollectAdHocPollRequestAccelerometer")
+        data["requestId"] = request_id
 
         # Send the request for updated readings to the simulation.
         self.connection.send(data)
@@ -1335,12 +1370,11 @@ class BeamNGpy:
         # Receive the updated readings from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetAccelerometerSensorPosition')
+    @ack("CompletedGetAccelerometerSensorPosition")
     def get_accelerometer_sensor_position(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetAccelerometerSensorPosition')
-        data['name'] = name
+        data = dict(type="GetAccelerometerSensorPosition")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -1348,12 +1382,11 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedGetAccelerometerSensorDirection')
+    @ack("CompletedGetAccelerometerSensorDirection")
     def get_accelerometer_sensor_direction(self, name):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='GetAccelerometerSensorDirection')
-        data['name'] = name
+        data = dict(type="GetAccelerometerSensorDirection")
+        data["name"] = name
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -1361,38 +1394,35 @@ class BeamNGpy:
         # Receive the property value from the simulation.
         return self.connection.recv()
 
-    @ack('CompletedSetAccelerometerRequestedUpdateTime')
+    @ack("CompletedSetAccelerometerRequestedUpdateTime")
     def set_accelerometer_requested_update_time(self, name, vid, requested_update_time):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetAccelerometerRequestedUpdateTime')
-        data['name'] = name
-        data['vid'] = vid
-        data['updateTime'] = requested_update_time
+        data = dict(type="SetAccelerometerRequestedUpdateTime")
+        data["name"] = name
+        data["vid"] = vid
+        data["updateTime"] = requested_update_time
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetAccelerometerIsUsingGravity')
+    @ack("CompletedSetAccelerometerIsUsingGravity")
     def set_accelerometer_is_using_gravity(self, name, vid, is_using_gravity):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetAccelerometerIsUsingGravity')
-        data['name'] = name
-        data['vid'] = vid
-        data['isUsingGravity'] = is_using_gravity
+        data = dict(type="SetAccelerometerIsUsingGravity")
+        data["name"] = name
+        data["vid"] = vid
+        data["isUsingGravity"] = is_using_gravity
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
 
-    @ack('CompletedSetAccelerometerIsVisualised')
+    @ack("CompletedSetAccelerometerIsVisualised")
     def set_accelerometer_is_visualised(self, name, vid, is_visualised):
-
         # Populate a dictionary with the data needed for a request from this sensor.
-        data = dict(type='SetAccelerometerIsVisualised')
-        data['name'] = name
-        data['vid'] = vid
-        data['isVisualised'] = is_visualised
+        data = dict(type="SetAccelerometerIsVisualised")
+        data["name"] = name
+        data["vid"] = vid
+        data["isVisualised"] = is_visualised
 
         # Send the request for the property to the simulation.
         self.connection.send(data)
@@ -1416,24 +1446,26 @@ class BeamNGpy:
             the vehicle. With the current implementation, it is not possible to
             set the rotation of the vehicle and to keep its velocity during teleport.
         """
-        self.logger.info(f'Teleporting vehicle <{vehicle_id}>.')
-        data = dict(type='Teleport')
-        data['vehicle'] = vehicle_id
-        data['pos'] = pos
-        data['reset'] = reset
+        self.logger.info(f"Teleporting vehicle <{vehicle_id}>.")
+        data = dict(type="Teleport")
+        data["vehicle"] = vehicle_id
+        data["pos"] = pos
+        data["reset"] = reset
         if rot_quat:
-            data['rot'] = rot_quat
+            data["rot"] = rot_quat
         if not reset and rot_quat:
-            create_warning('the usage of `reset=False` is incompatible with '
-                           'the usage of `rot_quat` in `beamng.teleport_vehicle`; '
-                           'rotation will not be applied to the vehicle',
-                           RuntimeWarning)
+            create_warning(
+                "the usage of `reset=False` is incompatible with "
+                "the usage of `rot_quat` in `beamng.teleport_vehicle`; "
+                "rotation will not be applied to the vehicle",
+                RuntimeWarning,
+            )
         self.connection.send(data)
         response = self.connection.recv()
-        assert response['type'] == 'Teleported'
-        return response['success']
+        assert response["type"] == "Teleported"
+        return response["success"]
 
-    @ack('ScenarioObjectTeleported')
+    @ack("ScenarioObjectTeleported")
     def teleport_scenario_object(self, scenario_object, pos, rot_quat=None):
         """
         Teleports the given scenario object to the given position with the
@@ -1447,14 +1479,14 @@ class BeamNGpy:
             rot_quat (tuple): Optional tuple specifying object rotation as a
                               quaternion
         """
-        data = dict(type='TeleportScenarioObject')
-        data['id'] = scenario_object.id
-        data['pos'] = pos
+        data = dict(type="TeleportScenarioObject")
+        data["id"] = scenario_object.id
+        data["pos"] = pos
         if rot_quat:
-            data['rot'] = rot_quat
+            data["rot"] = rot_quat
         self.connection.send(data)
 
-    @ack('ScenarioStarted')
+    @ack("ScenarioStarted")
     def start_scenario(self, restrict_actions=False):
         """
         Starts the scenario; equivalent to clicking the "Start" button in the
@@ -1467,7 +1499,7 @@ class BeamNGpy:
                                      Defaults to False.
         """
         data = dict(type="StartScenario")
-        data['restrict_actions'] = restrict_actions
+        data["restrict_actions"] = restrict_actions
         self.connection.send(data)
         self.logger.info("Starting scenario.")
 
@@ -1476,36 +1508,38 @@ class BeamNGpy:
         Restarts a running scenario.
         """
         if not self.scenario:
-            raise BNGError('Need to have a scenario loaded to restart it.')
+            raise BNGError("Need to have a scenario loaded to restart it.")
 
-        vehicles_to_reconnect = [v.vid for v in self.scenario.vehicles if v.is_connected()]
+        vehicles_to_reconnect = [
+            v.vid for v in self.scenario.vehicles if v.is_connected()
+        ]
         self.scenario.restart()
 
         self.logger.info("Restarting scenario.")
-        data = dict(type='RestartScenario')
-        ack('ScenarioRestarted')(lambda self: self.connection.send(data))(self)
+        data = dict(type="RestartScenario")
+        ack("ScenarioRestarted")(lambda self: self.connection.send(data))(self)
 
         self.scenario._get_existing_vehicles(self)
         for vehicle in self.scenario.vehicles:
             if vehicle.vid in vehicles_to_reconnect and not vehicle.is_connected():
                 vehicle.connect(self)
 
-    @ack('ScenarioStopped')
+    @ack("ScenarioStopped")
     def stop_scenario(self):
         """
         Stops a running scenario and returns to the main menu.
         """
         if not self.scenario:
-            raise BNGError('Need to have a scenario loaded to stop it.')
+            raise BNGError("Need to have a scenario loaded to stop it.")
 
         self.scenario.close()
         self.scenario = None
 
-        data = dict(type='StopScenario')
+        data = dict(type="StopScenario")
         self.connection.send(data)
         self.logger.info("Stopping scenario.")
 
-    @ack('SetPhysicsDeterministic')
+    @ack("SetPhysicsDeterministic")
     def set_deterministic(self):
         """
         Sets the simulator to run in deterministic mode. For this to function
@@ -1513,19 +1547,19 @@ class BeamNGpy:
         in the simulator's settings, or through
         :meth:`~.BeamnGpy.set_steps_per_second`.
         """
-        data = dict(type='SetPhysicsDeterministic')
+        data = dict(type="SetPhysicsDeterministic")
         self.connection.send(data)
 
-    @ack('SetPhysicsNonDeterministic')
+    @ack("SetPhysicsNonDeterministic")
     def set_nondeterministic(self):
         """
         Disables the deterministic mode of the simulator. Any steps per second
         setting is retained.
         """
-        data = dict(type='SetPhysicsNonDeterministic')
+        data = dict(type="SetPhysicsNonDeterministic")
         self.connection.send(data)
 
-    @ack('SetFPSLimit')
+    @ack("SetFPSLimit")
     def set_steps_per_second(self, sps):
         """
         Specifies the temporal resolution of the simulation. The setting can be
@@ -1537,16 +1571,16 @@ class BeamNGpy:
         Args:
             sps (int): The steps per second to set.
         """
-        data = dict(type='FPSLimit', fps=sps)
+        data = dict(type="FPSLimit", fps=sps)
         self.connection.send(data)
 
-    @ack('RemovedFPSLimit')
+    @ack("RemovedFPSLimit")
     def remove_step_limit(self):
         """
         Removes the steps-per-second setting, making the simulation run at
         undefined time slices.
         """
-        data = dict(type='RemoveFPSLimit')
+        data = dict(type="RemoveFPSLimit")
         self.connection.send(data)
 
     def step(self, count, wait=True):
@@ -1567,35 +1601,34 @@ class BeamNGpy:
             BNGError: If the wait flag is set but the simulator doesn't respond
                       appropriately.
         """
-        data = dict(type='Step', count=count)
-        data['ack'] = wait
+        data = dict(type="Step", count=count)
+        data["ack"] = wait
         self.connection.send(data)
         if wait:
             resp = self.connection.recv()
-            if resp['type'] != 'Stepped':
-                raise BNGError('Wrong ACK: {} != {}'.format('Stepped',
-                                                            resp['type']))
+            if resp["type"] != "Stepped":
+                raise BNGError("Wrong ACK: {} != {}".format("Stepped", resp["type"]))
         self.logger.info(f"Advancing the simulation by {count} steps.")
 
-    @ack('Paused')
+    @ack("Paused")
     def pause(self):
         """
         Sends a pause request to BeamNG.*, blocking until the simulation is
         paused.
         """
-        data = dict(type='Pause')
+        data = dict(type="Pause")
         self.connection.send(data)
-        self.logger.info('Pausing the simulation.')
+        self.logger.info("Pausing the simulation.")
 
-    @ack('Resumed')
+    @ack("Resumed")
     def resume(self):
         """
         Sends a resume request to BeamNG.*, blocking until the simulation
         is resumed.
         """
-        data = dict(type='Resume')
+        data = dict(type="Resume")
         self.connection.send(data)
-        self.logger.info('Resuming the simulation.')
+        self.logger.info("Resuming the simulation.")
 
     def render_cameras(self):
         """
@@ -1612,13 +1645,12 @@ class BeamNGpy:
             dict mapping camera name to render results.
         """
         if not self.scenario:
-            raise BNGError('Need to be in a started scenario to render its '
-                           'cameras.')
+            raise BNGError("Need to be in a started scenario to render its " "cameras.")
         engine_reqs = self.scenario.encode_requests()
         self.connection.send(engine_reqs)
         response = self.connection.recv()
-        assert response['type'] == 'SensorData'
-        camera_data = response['data']
+        assert response["type"] == "SensorData"
+        camera_data = response["data"]
         result = self.scenario.decode_frames(camera_data)
         return result
 
@@ -1633,14 +1665,15 @@ class BeamNGpy:
             A dict mapping DecalRoad IDs to lists of point triples.
         """
         if not self.scenario:
-            raise BNGError('Need to be in a started scenario to get its '
-                           'DecalRoad data.')
+            raise BNGError(
+                "Need to be in a started scenario to get its " "DecalRoad data."
+            )
 
-        data = dict(type='GetDecalRoadData')
+        data = dict(type="GetDecalRoadData")
         self.connection.send(data)
         response = self.connection.recv()
-        assert response['type'] == 'DecalRoadData'
-        return response['data']
+        assert response["type"] == "DecalRoadData"
+        return response["data"]
 
     def get_road_edges(self, road):
         """
@@ -1659,12 +1692,12 @@ class BeamNGpy:
             The road edges as a list of (left, center, right) point triplets.
             Each point is an (X, Y, Z) coordinate triplet.
         """
-        data = dict(type='GetDecalRoadEdges')
-        data['road'] = road
+        data = dict(type="GetDecalRoadEdges")
+        data["road"] = road
         self.connection.send(data)
         response = self.connection.recv()
-        assert response['type'] == 'DecalRoadEdges'
-        return response['edges']
+        assert response["type"] == "DecalRoadEdges"
+        return response["edges"]
 
     def get_gamestate(self):
         """
@@ -1681,13 +1714,13 @@ class BeamNGpy:
         Returns:
             The game state as a dictionary as described above.
         """
-        data = dict(type='GameStateRequest')
+        data = dict(type="GameStateRequest")
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'GameState'
+        assert resp["type"] == "GameState"
         return resp
 
-    @ack('TimeOfDayChanged')
+    @ack("TimeOfDayChanged")
     def set_tod(self, tod):
         """
         Sets the current time of day. The time of day value is given as a float
@@ -1697,11 +1730,11 @@ class BeamNGpy:
         Args:
             tod (float): Time of day beteen 0 and 1.
         """
-        data = dict(type='TimeOfDayChange')
-        data['tod'] = tod
+        data = dict(type="TimeOfDayChange")
+        data["tod"] = tod
         self.connection.send(data)
 
-    @ack('WeatherPresetChanged')
+    @ack("WeatherPresetChanged")
     def set_weather_preset(self, preset, time=1):
         """
         Triggers a change to a different weather preset. Weather presets affect
@@ -1716,9 +1749,9 @@ class BeamNGpy:
             time (float): Time in seconds the transition from the current
                           settings to the preset's should take.
         """
-        data = dict(type='SetWeatherPreset')
-        data['preset'] = preset
-        data['time'] = time
+        data = dict(type="SetWeatherPreset")
+        data["preset"] = preset
+        data["time"] = time
         self.connection.send(data)
 
     def await_vehicle_spawn(self, vid):
@@ -1729,12 +1762,12 @@ class BeamNGpy:
         Args:
             vid (str): The name of the  vehicle to wait for.
         """
-        req = dict(type='WaitForSpawn')
-        req['name'] = vid
+        req = dict(type="WaitForSpawn")
+        req["name"] = vid
         self.connection.send(req)
         resp = self.connection.recv()
-        assert resp['type'] == 'VehicleSpawned'
-        assert resp['name'] == vid
+        assert resp["type"] == "VehicleSpawned"
+        assert resp["name"] == vid
 
     def update_scenario(self):
         """
@@ -1742,21 +1775,21 @@ class BeamNGpy:
         currently running scenario.
         """
         if not self.scenario:
-            raise BNGError('Need to have a senario loaded to update it.')
+            raise BNGError("Need to have a senario loaded to update it.")
 
-        data = dict(type='UpdateScenario')
-        data['vehicles'] = list()
+        data = dict(type="UpdateScenario")
+        data["vehicles"] = list()
         for vehicle in self.scenario.vehicles:
-            data['vehicles'].append(vehicle.vid)
+            data["vehicles"].append(vehicle.vid)
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'ScenarioUpdate'
-        for name, vehicle_state in resp['vehicles'].items():
+        assert resp["type"] == "ScenarioUpdate"
+        for name, vehicle_state in resp["vehicles"].items():
             vehicle = self.scenario.get_vehicle(name)
             if vehicle:
                 vehicle.state = vehicle_state
 
-    @ack('GuiMessageDisplayed')
+    @ack("GuiMessageDisplayed")
     def display_gui_message(self, msg):
         """
         Displays a toast message in the user interface of the simulator.
@@ -1764,11 +1797,11 @@ class BeamNGpy:
         Args:
             msg (str): The message to display.
         """
-        data = dict(type='DisplayGuiMessage')
-        data['message'] = msg
+        data = dict(type="DisplayGuiMessage")
+        data["message"] = msg
         self.connection.send(data)
 
-    @ack('VehicleSwitched')
+    @ack("VehicleSwitched")
     def switch_vehicle(self, vehicle):
         """
         Switches to the given :class:`.Vehicle`. This means that the
@@ -1778,11 +1811,11 @@ class BeamNGpy:
         Args:
             vehicle (:class:`.Vehicle`): The target vehicle.
         """
-        data = dict(type='SwitchVehicle')
-        data['vid'] = vehicle.vid
+        data = dict(type="SwitchVehicle")
+        data["vid"] = vehicle.vid
         self.connection.send(data)
 
-    @ack('FreeCameraSet')
+    @ack("FreeCameraSet")
     def set_free_camera(self, pos, direction):
         """
         Sets the position and direction of the free camera. The free camera is
@@ -1794,12 +1827,12 @@ class BeamNGpy:
             direction (tuple): The directional vector of the camera as a
                                (x, y, z) triplet.
         """
-        data = dict(type='SetFreeCamera')
-        data['pos'] = pos
-        data['dir'] = direction
+        data = dict(type="SetFreeCamera")
+        data["pos"] = pos
+        data["dir"] = direction
         self.connection.send(data)
 
-    @ack('ParticlesSet')
+    @ack("ParticlesSet")
     def set_particles_enabled(self, enabled):
         """
         En-/disabled visual particle emmission.
@@ -1807,11 +1840,11 @@ class BeamNGpy:
         Args:
             enabled (bool): Whether or not to en- or disabled effects.
         """
-        data = dict(type='ParticlesEnabled')
-        data['enabled'] = enabled
+        data = dict(type="ParticlesEnabled")
+        data["enabled"] = enabled
         self.connection.send(data)
 
-    @ack('PartsAnnotated')
+    @ack("PartsAnnotated")
     def annotate_parts(self, vehicle):
         """
         Triggers per-part annotation for the given :class:`.Vehicle`.
@@ -1819,11 +1852,11 @@ class BeamNGpy:
         Args:
             vehicle (:class:`.Vehicle`): The vehicle to annotate.
         """
-        data = dict(type='AnnotateParts')
-        data['vid'] = vehicle.vid
+        data = dict(type="AnnotateParts")
+        data["vid"] = vehicle.vid
         self.connection.send(data)
 
-    @ack('AnnotationsReverted')
+    @ack("AnnotationsReverted")
     def revert_annotations(self, vehicle):
         """
         Reverts the given vehicle's annotations back to the object-based mode,
@@ -1832,26 +1865,26 @@ class BeamNGpy:
         Args:
             vehicle (:class:`.Vehicle`): The vehicle to annotate.
         """
-        data = dict(type='RevertAnnotations')
-        data['vid'] = vehicle.vid
+        data = dict(type="RevertAnnotations")
+        data["vid"] = vehicle.vid
         self.connection.send(data)
 
     def get_part_annotations(self, vehicle):
-        data = dict(type='GetPartAnnotations')
-        data['vid'] = vehicle.vid
+        data = dict(type="GetPartAnnotations")
+        data["vid"] = vehicle.vid
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'PartAnnotations'
-        return resp['colors']
+        assert resp["type"] == "PartAnnotations"
+        return resp["colors"]
 
     def get_part_annotation(self, part):
-        data = dict(type='GetPartAnnotation')
-        data['part'] = part
+        data = dict(type="GetPartAnnotation")
+        data["part"] = part
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'PartAnnotation'
-        if 'color' in resp:
-            return resp['color']
+        assert resp["type"] == "PartAnnotation"
+        if "color" in resp:
+            return resp["color"]
         return None
 
     def get_scenario_name(self):
@@ -1861,11 +1894,11 @@ class BeamNGpy:
         Returns:
             The name of the loaded scenario as a string.
         """
-        data = dict(type='GetScenarioName')
+        data = dict(type="GetScenarioName")
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'ScenarioName'
-        return resp['name']
+        assert resp["type"] == "ScenarioName"
+        return resp["name"]
 
     def get_scenetree(self):
         """
@@ -1879,7 +1912,7 @@ class BeamNGpy:
             type-specific information. This information can be obtained on a
             per-object basis using :meth:`~BeamNGpy.get_scene_object_data`.
         """
-        return self.connection.message('GetSceneTree')
+        return self.connection.message("GetSceneTree")
 
     def get_scene_object_data(self, obj_id):
         """
@@ -1890,7 +1923,7 @@ class BeamNGpy:
             A dictionary of key/values the simulator offers for the object of
             the given ID.
         """
-        return self.connection.message('GetObject', id=obj_id)
+        return self.connection.message("GetObject", id=obj_id)
 
     def spawn_vehicle(self, vehicle, pos, rot_quat=(0, 0, 0, 1), cling=True):
         """
@@ -1913,16 +1946,16 @@ class BeamNGpy:
             bool indicating whether the spawn was successful or not
 
         """
-        data = dict(type='SpawnVehicle', cling=cling)
-        data['name'] = vehicle.vid
-        data['model'] = vehicle.options['model']
-        data['pos'] = pos
-        data['rot'] = rot_quat
+        data = dict(type="SpawnVehicle", cling=cling)
+        data["name"] = vehicle.vid
+        data["model"] = vehicle.options["model"]
+        data["pos"] = pos
+        data["rot"] = rot_quat
         data.update(vehicle.options)
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'VehicleSpawned'
-        if resp['success']:
+        assert resp["type"] == "VehicleSpawned"
+        if resp["success"]:
             vehicle.connect(self)
             return True
         else:
@@ -1936,11 +1969,11 @@ class BeamNGpy:
             vehicle (:class:`.Vehicle`): The vehicle to despawn.
         """
         vehicle.disconnect()
-        data = dict(type='DespawnVehicle')
-        data['vid'] = vehicle.vid
+        data = dict(type="DespawnVehicle")
+        data["vid"] = vehicle.vid
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'VehicleDespawned'
+        assert resp["type"] == "VehicleDespawned"
 
     def find_objects_class(self, clazz):
         """
@@ -1956,22 +1989,26 @@ class BeamNGpy:
         Returns:
             Found objects as a list.
         """
-        data = dict(type='FindObjectsClass')
-        data['class'] = clazz
+        data = dict(type="FindObjectsClass")
+        data["class"] = clazz
         self.connection.send(data)
         resp = self.connection.recv()
         ret = list()
-        for obj in resp['objects']:
-            sobj = ScenarioObject(obj['id'], obj['name'], obj['type'],
-                                  tuple(obj['position']),
-                                  tuple(obj['scale']),
-                                  rot_quat=tuple(obj['rotation']),
-                                  **obj['options'])
+        for obj in resp["objects"]:
+            sobj = ScenarioObject(
+                obj["id"],
+                obj["name"],
+                obj["type"],
+                tuple(obj["position"]),
+                tuple(obj["scale"]),
+                rot_quat=tuple(obj["rotation"]),
+                **obj["options"],
+            )
             ret.append(sobj)
 
         return ret
 
-    @ack('CreatedCylinder')
+    @ack("CreatedCylinder")
     def create_cylinder(self, name, radius, height, pos, rot_quat=None, material=None):
         """
         Creates a procedurally generated cylinder mesh with the given
@@ -1990,18 +2027,28 @@ class BeamNGpy:
             material (str): Optional material name to use as a texture for the
                             mesh.
         """
-        data = dict(type='CreateCylinder')
-        data['radius'] = radius
-        data['height'] = height
-        data['pos'] = pos
-        data['rot'] = rot_quat
-        data['name'] = name
-        data['material'] = material
+        data = dict(type="CreateCylinder")
+        data["radius"] = radius
+        data["height"] = height
+        data["pos"] = pos
+        data["rot"] = rot_quat
+        data["name"] = name
+        data["material"] = material
         self.connection.send(data)
 
-    @ack('CreatedBump')
-    def create_bump(self, name, width, length, height, upper_length,
-                    upper_width, pos, rot_quat=None, material=None):
+    @ack("CreatedBump")
+    def create_bump(
+        self,
+        name,
+        width,
+        length,
+        height,
+        upper_length,
+        upper_width,
+        pos,
+        rot_quat=None,
+        material=None,
+    ):
         """
         Creates a procedurally generated bump with the given properties at the
         given position and rotation. The material can optionally be specified
@@ -2022,19 +2069,19 @@ class BeamNGpy:
             material (str): Optional material name to use as a texture for the
                             mesh.
         """
-        data = dict(type='CreateBump')
-        data['width'] = width
-        data['length'] = length
-        data['height'] = height
-        data['upperLength'] = upper_length
-        data['upperWidth'] = upper_width
-        data['pos'] = pos
-        data['rot'] = rot_quat
-        data['name'] = name
-        data['material'] = material
+        data = dict(type="CreateBump")
+        data["width"] = width
+        data["length"] = length
+        data["height"] = height
+        data["upperLength"] = upper_length
+        data["upperWidth"] = upper_width
+        data["pos"] = pos
+        data["rot"] = rot_quat
+        data["name"] = name
+        data["material"] = material
         self.connection.send(data)
 
-    @ack('CreatedCone')
+    @ack("CreatedCone")
     def create_cone(self, name, radius, height, pos, rot_quat=None, material=None):
         """
         Creates a procedurally generated cone with the given properties at the
@@ -2051,16 +2098,16 @@ class BeamNGpy:
             material (str): Optional material name to use as a texture for the
                             mesh.
         """
-        data = dict(type='CreateCone')
-        data['radius'] = radius
-        data['height'] = height
-        data['material'] = material
-        data['name'] = name
-        data['pos'] = pos
-        data['rot'] = rot_quat
+        data = dict(type="CreateCone")
+        data["radius"] = radius
+        data["height"] = height
+        data["material"] = material
+        data["name"] = name
+        data["pos"] = pos
+        data["rot"] = rot_quat
         self.connection.send(data)
 
-    @ack('CreatedCube')
+    @ack("CreatedCube")
     def create_cube(self, name, size, pos, rot_quat=None, material=None):
         """
         Creates a procedurally generated cube with the given properties at the
@@ -2077,15 +2124,15 @@ class BeamNGpy:
             material (str): Optional material name to use as a texture for the
                             mesh.
         """
-        data = dict(type='CreateCube')
-        data['size'] = size
-        data['pos'] = pos
-        data['rot'] = rot_quat
-        data['material'] = material
-        data['name'] = name
+        data = dict(type="CreateCube")
+        data["size"] = size
+        data["pos"] = pos
+        data["rot"] = rot_quat
+        data["material"] = material
+        data["name"] = name
         self.connection.send(data)
 
-    @ack('CreatedRing')
+    @ack("CreatedRing")
     def create_ring(self, name, radius, thickness, pos, rot_quat=None, material=None):
         """
         Creates a procedurally generated ring with the given properties at the
@@ -2102,13 +2149,13 @@ class BeamNGpy:
             material (str): Optional material name to use as a texture for the
                             mesh.
         """
-        data = dict(type='CreateRing')
-        data['radius'] = radius
-        data['thickness'] = thickness
-        data['pos'] = pos
-        data['rot'] = rot_quat
-        data['material'] = material
-        data['name'] = name
+        data = dict(type="CreateRing")
+        data["radius"] = radius
+        data["thickness"] = thickness
+        data["pos"] = pos
+        data["rot"] = rot_quat
+        data["material"] = material
+        data["name"] = name
         self.connection.send(data)
 
     def get_vehicle_bbox(self, vehicle):
@@ -2148,25 +2195,25 @@ class BeamNGpy:
             * `rear_top_right`: Top right point of the rear rectangle as an
                                 (x, y, z) triplet
         """
-        data = dict(type='GetBBoxCorners')
-        data['vid'] = vehicle.vid
+        data = dict(type="GetBBoxCorners")
+        data["vid"] = vehicle.vid
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'BBoxCorners'
-        points = resp['points']
+        assert resp["type"] == "BBoxCorners"
+        points = resp["points"]
         bbox = {
-            'front_bottom_left': points[3],
-            'front_bottom_right': points[0],
-            'front_top_left': points[2],
-            'front_top_right': points[1],
-            'rear_bottom_left': points[7],
-            'rear_bottom_right': points[4],
-            'rear_top_left': points[6],
-            'rear_top_right': points[5],
+            "front_bottom_left": points[3],
+            "front_bottom_right": points[0],
+            "front_top_left": points[2],
+            "front_top_right": points[1],
+            "rear_bottom_left": points[7],
+            "rear_bottom_right": points[4],
+            "rear_top_left": points[6],
+            "rear_top_right": points[5],
         }
         return bbox
 
-    @ack('GravitySet')
+    @ack("GravitySet")
     def set_gravity(self, gravity=-9.807):
         """
         Sets the strength of gravity in the simulator.
@@ -2175,8 +2222,8 @@ class BeamNGpy:
             gravity (float): The gravity value to set. The default one is
                              that of earth (-9.807)
         """
-        data = dict(type='SetGravity')
-        data['gravity'] = gravity
+        data = dict(type="SetGravity")
+        data["gravity"] = gravity
         self.connection.send(data)
 
     def get_available_vehicles(self):
@@ -2192,16 +2239,15 @@ class BeamNGpy:
             BNGError: If the game is not running to accept a request.
         """
         if not self.connection.skt:
-            raise BNGError('The game needs to be started to retrieve '
-                           'vehicles.')
+            raise BNGError("The game needs to be started to retrieve " "vehicles.")
 
-        data = dict(type='GetAvailableVehicles')
+        data = dict(type="GetAvailableVehicles")
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'AvailableVehicles'
+        assert resp["type"] == "AvailableVehicles"
         return resp
 
-    @ack('TrafficStarted')
+    @ack("TrafficStarted")
     def start_traffic(self, participants):
         """
         Enables traffic simulation for the given list of vehicles.
@@ -2213,11 +2259,11 @@ class BeamNGpy:
                                  control of them.
         """
         participants = [p.vid for p in participants]
-        data = dict(type='StartTraffic')
-        data['participants'] = participants
+        data = dict(type="StartTraffic")
+        data["participants"] = participants
         self.connection.send(data)
 
-    @ack('TrafficStopped')
+    @ack("TrafficStopped")
     def stop_traffic(self, stop=False):
         """
         Stops the traffic simulation.
@@ -2228,11 +2274,11 @@ class BeamNGpy:
                          False, the AI will simply stop controlling the
                          vehicle.
         """
-        data = dict(type='StopTraffic')
-        data['stop'] = stop
+        data = dict(type="StopTraffic")
+        data["stop"] = stop
         self.connection.send(data)
 
-    @ack('SettingsChanged')
+    @ack("SettingsChanged")
     def change_setting(self, key, value):
         """
         Changes a setting in the game. Examples of the key and value pairs
@@ -2244,12 +2290,12 @@ class BeamNGpy:
             key (str): The key of the setting that is to be changed
             value (str): The desired value.
         """
-        data = dict(type='ChangeSetting')
-        data['key'] = key
-        data['value'] = value
+        data = dict(type="ChangeSetting")
+        data["key"] = key
+        data["value"] = value
         self.connection.send(data)
 
-    @ack('GraphicsSettingApplied')
+    @ack("GraphicsSettingApplied")
     def apply_graphics_setting(self):
         """
         Makes the game apply a graphics setting that has been changed since
@@ -2258,10 +2304,10 @@ class BeamNGpy:
         in fullscreen or the resolution, otherwise those settings will only
         take effect after the next launch.
         """
-        data = dict(type='ApplyGraphicsSetting')
+        data = dict(type="ApplyGraphicsSetting")
         self.connection.send(data)
 
-    @ack('ExecutedLuaChunkGE')
+    @ack("ExecutedLuaChunkGE")
     def queue_lua_command(self, chunk):
         """
         Executes one lua chunk in the game engine VM.
@@ -2269,11 +2315,11 @@ class BeamNGpy:
         Args:
             chunk(str): lua chunk as a string
         """
-        data = dict(type='QueueLuaCommandGE')
-        data['chunk'] = chunk
+        data = dict(type="QueueLuaCommandGE")
+        data["chunk"] = chunk
         self.connection.send(data)
 
-    @ack('RelativeCamSet')
+    @ack("RelativeCamSet")
     def set_relative_camera(self, pos, rot_quat=None):
         """
         Switches the camera mode for the currently-entered vehicle to the
@@ -2286,140 +2332,137 @@ class BeamNGpy:
             rot (tuple): Euler angles expressing the rotation of the camera.
             rot_quat (tuple): The camera's rotation but written as a quat.
         """
-        data = dict(type='SetRelativeCam')
-        data['pos'] = pos
+        data = dict(type="SetRelativeCam")
+        data["pos"] = pos
         if rot_quat:
-            data['rot'] = rot_quat
+            data["rot"] = rot_quat
         self.connection.send(data)
 
-    def add_debug_spheres(self, coordinates, radii, rgba_colors,
-                          cling=False, offset=0):
+    def add_debug_spheres(self, coordinates, radii, rgba_colors, cling=False, offset=0):
         data = dict(type="AddDebugSpheres")
         assert len(coordinates) == len(radii) == len(rgba_colors)
-        data['coordinates'] = coordinates
-        data['radii'] = radii
-        data['colors'] = rgba_colors
-        data['cling'] = cling
-        data['offset'] = offset
+        data["coordinates"] = coordinates
+        data["radii"] = radii
+        data["colors"] = rgba_colors
+        data["cling"] = cling
+        data["offset"] = offset
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'DebugSphereAdded'
-        return resp['sphereIDs']
+        assert resp["type"] == "DebugSphereAdded"
+        return resp["sphereIDs"]
 
-    @ack('DebugObjectsRemoved')
+    @ack("DebugObjectsRemoved")
     def remove_debug_spheres(self, sphere_ids):
-        data = dict(type='RemoveDebugObjects')
-        data['objType'] = 'spheres'
-        data['objIDs'] = sphere_ids
+        data = dict(type="RemoveDebugObjects")
+        data["objType"] = "spheres"
+        data["objIDs"] = sphere_ids
         self.connection.send(data)
 
-    def add_debug_polyline(self, coordinates, rgba_color,
-                           cling=False, offset=0):
-        data = dict(type='AddDebugPolyline')
-        data['coordinates'] = coordinates
-        data['color'] = rgba_color
-        data['cling'] = cling
-        data['offset'] = offset
+    def add_debug_polyline(self, coordinates, rgba_color, cling=False, offset=0):
+        data = dict(type="AddDebugPolyline")
+        data["coordinates"] = coordinates
+        data["color"] = rgba_color
+        data["cling"] = cling
+        data["offset"] = offset
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'DebugPolylineAdded'
-        return resp['lineID']
+        assert resp["type"] == "DebugPolylineAdded"
+        return resp["lineID"]
 
-    @ack('DebugObjectsRemoved')
+    @ack("DebugObjectsRemoved")
     def remove_debug_polyline(self, line_id):
-        data = dict(type='RemoveDebugObjects')
-        data['objType'] = 'polylines'
-        data['objIDs'] = [line_id]
+        data = dict(type="RemoveDebugObjects")
+        data["objType"] = "polylines"
+        data["objIDs"] = [line_id]
         self.connection.send(data)
 
     def add_debug_cylinder(self, circle_positions, radius, rgba_color):
-        data = dict(type='AddDebugCylinder')
-        data['circlePositions'] = circle_positions
-        data['radius'] = radius
-        data['color'] = rgba_color
+        data = dict(type="AddDebugCylinder")
+        data["circlePositions"] = circle_positions
+        data["radius"] = radius
+        data["color"] = rgba_color
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'DebugCylinderAdded'
-        return resp['cylinderID']
+        assert resp["type"] == "DebugCylinderAdded"
+        return resp["cylinderID"]
 
-    @ack('DebugObjectsRemoved')
+    @ack("DebugObjectsRemoved")
     def remove_debug_cylinder(self, cylinder_id):
-        data = dict(type='RemoveDebugObjects')
-        data['objType'] = 'cylinders'
-        data['objIDs'] = [cylinder_id]
+        data = dict(type="RemoveDebugObjects")
+        data["objType"] = "cylinders"
+        data["objIDs"] = [cylinder_id]
         self.connection.send(data)
 
     def add_debug_triangle(self, vertices, rgba_color, cling=False, offset=0):
-        data = dict(type='AddDebugTriangle')
-        data['vertices'] = vertices
-        data['color'] = rgba_color
-        data['cling'] = cling
-        data['offset'] = offset
+        data = dict(type="AddDebugTriangle")
+        data["vertices"] = vertices
+        data["color"] = rgba_color
+        data["cling"] = cling
+        data["offset"] = offset
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'DebugTriangleAdded'
-        return resp['triangleID']
+        assert resp["type"] == "DebugTriangleAdded"
+        return resp["triangleID"]
 
-    @ack('DebugObjectsRemoved')
+    @ack("DebugObjectsRemoved")
     def remove_debug_triangle(self, triangle_id):
-        data = dict(type='RemoveDebugObjects')
-        data['objType'] = 'triangles'
-        data['objIDs'] = [triangle_id]
+        data = dict(type="RemoveDebugObjects")
+        data["objType"] = "triangles"
+        data["objIDs"] = [triangle_id]
         self.connection.send(data)
 
     def add_debug_rectangle(self, vertices, rgba_color, cling=False, offset=0):
-        data = dict(type='AddDebugRectangle')
-        data['vertices'] = vertices
-        data['color'] = rgba_color
-        data['cling'] = cling
-        data['offset'] = offset
+        data = dict(type="AddDebugRectangle")
+        data["vertices"] = vertices
+        data["color"] = rgba_color
+        data["cling"] = cling
+        data["offset"] = offset
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'DebugRectangleAdded'
-        return resp['rectangleID']
+        assert resp["type"] == "DebugRectangleAdded"
+        return resp["rectangleID"]
 
-    @ack('DebugObjectsRemoved')
+    @ack("DebugObjectsRemoved")
     def remove_debug_rectangle(self, rectangle_id):
-        data = dict(type='RemoveDebugObjects')
-        data['objType'] = 'rectangles'
-        data['objIDs'] = [rectangle_id]
+        data = dict(type="RemoveDebugObjects")
+        data["objType"] = "rectangles"
+        data["objIDs"] = [rectangle_id]
         self.connection.send(data)
 
-    def add_debug_text(self, origin, content, rgba_color,
-                       cling=False, offset=0):
-        data = dict(type='AddDebugText')
-        data['origin'] = origin
-        data['content'] = content
-        data['color'] = rgba_color
-        data['cling'] = cling
-        data['offset'] = offset
+    def add_debug_text(self, origin, content, rgba_color, cling=False, offset=0):
+        data = dict(type="AddDebugText")
+        data["origin"] = origin
+        data["content"] = content
+        data["color"] = rgba_color
+        data["cling"] = cling
+        data["offset"] = offset
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'DebugTextAdded'
-        return resp['textID']
+        assert resp["type"] == "DebugTextAdded"
+        return resp["textID"]
 
-    @ack('DebugObjectsRemoved')
+    @ack("DebugObjectsRemoved")
     def remove_debug_text(self, text_id):
-        data = dict(type='RemoveDebugObjects')
-        data['objType'] = 'text'
-        data['objIDs'] = [text_id]
+        data = dict(type="RemoveDebugObjects")
+        data["objType"] = "text"
+        data["objIDs"] = [text_id]
         self.connection.send(data)
 
     def add_debug_square_prism(self, end_points, end_point_dims, rgba_color):
-        data = dict(type='AddDebugSquarePrism')
-        data['endPoints'] = end_points
-        data['dims'] = end_point_dims
-        data['color'] = rgba_color
+        data = dict(type="AddDebugSquarePrism")
+        data["endPoints"] = end_points
+        data["dims"] = end_point_dims
+        data["color"] = rgba_color
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'DebugSquarePrismAdded'
-        return resp['prismID']
+        assert resp["type"] == "DebugSquarePrismAdded"
+        return resp["prismID"]
 
-    @ack('DebugObjectsRemoved')
+    @ack("DebugObjectsRemoved")
     def remove_debug_square_prism(self, prism_id):
-        data = dict(type='RemoveDebugObjects')
-        data['objType'] = 'squarePrisms'
-        data['objIDs'] = [prism_id]
+        data = dict(type="RemoveDebugObjects")
+        data["objType"] = "squarePrisms"
+        data["objIDs"] = [prism_id]
         self.connection.send(data)
 
     def get_annotations(self):
@@ -2430,11 +2473,11 @@ class BeamNGpy:
             A mapping of object classes to lists containing the [R, G, B]
             values of the colors objects of that class are rendered with.
         """
-        data = dict(type='GetAnnotations')
+        data = dict(type="GetAnnotations")
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'Annotations'
-        return resp['annotations']
+        assert resp["type"] == "Annotations"
+        return resp["annotations"]
 
     def get_annotation_classes(self, annotations):
         """
@@ -2468,7 +2511,9 @@ class BeamNGpy:
             prefab (str): Contents of the scenario's prefab file
             info (dict): Contents of the scenario's info.json
         """
-        resp = self.connection.message('CreateScenario', level=level, name=name, prefab=prefab, info=info)
+        resp = self.connection.message(
+            "CreateScenario", level=level, name=name, prefab=prefab, info=info
+        )
         return resp
 
     def delete_scenario(self, path):
@@ -2480,11 +2525,11 @@ class BeamNGpy:
             path (str): The path to the scenario relative to the
             user directory.
         """
-        self.connection.message('DeleteScenario', path=path)
+        self.connection.message("DeleteScenario", path=path)
 
-    @ack('Quit')
+    @ack("Quit")
     def quit_beamng(self):
-        data = dict(type='Quit')
+        data = dict(type="Quit")
         self.connection.send(data)
 
     def get_part_config(self, vehicle):
@@ -2500,16 +2545,16 @@ class BeamNGpy:
         Returns:
             The current vehicle configuration as a dictionary.
         """
-        data = dict(type='GetPartConfig')
-        data['vid'] = vehicle.vid
+        data = dict(type="GetPartConfig")
+        data["vid"] = vehicle.vid
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'PartConfig'
-        resp = resp['config']
-        if 'parts' not in resp or not resp['parts']:
-            resp['parts'] = dict()
-        if 'vars' not in resp or not resp['vars']:
-            resp['vars'] = dict()
+        assert resp["type"] == "PartConfig"
+        resp = resp["config"]
+        if "parts" not in resp or not resp["parts"]:
+            resp["parts"] = dict()
+        if "vars" not in resp or not resp["vars"]:
+            resp["vars"] = dict()
         return resp
 
     def get_part_options(self, vehicle):
@@ -2523,12 +2568,12 @@ class BeamNGpy:
         Returns:
             A mapping of part configuration options for the given.
         """
-        data = dict(type='GetPartOptions')
-        data['vid'] = vehicle.vid
+        data = dict(type="GetPartOptions")
+        data["vid"] = vehicle.vid
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'PartOptions'
-        return resp['options']
+        assert resp["type"] == "PartOptions"
+        return resp["options"]
 
     def set_part_config(self, vehicle, cfg):
         """
@@ -2544,15 +2589,15 @@ class BeamNGpy:
             Changing parts causes the vehicle to respawn, which repairs it as
             a side-effect.
         """
-        data = dict(type='SetPartConfig')
-        data['vid'] = vehicle.vid
-        data['config'] = cfg
+        data = dict(type="SetPartConfig")
+        data["vid"] = vehicle.vid
+        data["config"] = cfg
         self.connection.send(data)
         self.await_vehicle_spawn(vehicle.vid)
         vehicle.close()
         vehicle.connect(self)
 
-    @ack('PlayerCameraModeSet')
+    @ack("PlayerCameraModeSet")
     def set_player_camera_mode(self, vid, mode, config, custom_data=None):
         """
         Sets the camera mode of the vehicle identified by the given vehicle ID.
@@ -2581,11 +2626,11 @@ class BeamNGpy:
             config (dict): Dictionary of further properties to set in the mode.
             custom_data (dict): Custom data used by the specific camera mode. Defaults to None.
         """
-        data = dict(type='SetPlayerCameraMode')
-        data['vid'] = vid
-        data['mode'] = mode
-        data['config'] = config
-        data['customData'] = custom_data
+        data = dict(type="SetPlayerCameraMode")
+        data["vid"] = vid
+        data["mode"] = mode
+        data["config"] = config
+        data["customData"] = custom_data
         self.connection.send(data)
 
     def get_player_camera_modes(self, vid):
@@ -2600,14 +2645,14 @@ class BeamNGpy:
         Returns:
             A dictionary mapping camera mode names to configuration options.
         """
-        data = dict(type='GetPlayerCameraMode')
-        data['vid'] = vid
+        data = dict(type="GetPlayerCameraMode")
+        data["vid"] = vid
         self.connection.send(data)
         resp = self.connection.recv()
-        assert resp['type'] == 'PlayerCameraMode'
-        return resp['cameraData']
+        assert resp["type"] == "PlayerCameraMode"
+        return resp["cameraData"]
 
-    @ack('TrackBuilderTrackLoaded')
+    @ack("TrackBuilderTrackLoaded")
     def load_trackbuilder_track(self, path):
         """
         Spawns a TrackBuilder track provided by the given path to a TrackBuilder
@@ -2616,8 +2661,8 @@ class BeamNGpy:
         Args:
             path (str): Path to a ``.json`` file created by TrackBuilder.
         """
-        data = dict(type='LoadTrackBuilderTrack')
-        data['path'] = path
+        data = dict(type="LoadTrackBuilderTrack")
+        data["path"] = path
         self.connection.send(data)
 
     def __enter__(self):

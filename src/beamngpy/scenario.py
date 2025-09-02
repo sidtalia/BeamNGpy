@@ -17,13 +17,18 @@ from jinja2 import Environment
 from jinja2.loaders import PackageLoader
 
 from .beamng import Level
-from .beamngcommon import (LOGGER_ID, BNGError, BNGValueError,
-                           create_warning, quat_as_rotation_mat_str)
+from .beamngcommon import (
+    LOGGER_ID,
+    BNGError,
+    BNGValueError,
+    create_warning,
+    quat_as_rotation_mat_str,
+)
 
-TEMPLATE_ENV = Environment(loader=PackageLoader('beamngpy'))
+TEMPLATE_ENV = Environment(loader=PackageLoader("beamngpy"))
 
 
-module_logger = getLogger(f'{LOGGER_ID}.scenario')
+module_logger = getLogger(f"{LOGGER_ID}.scenario")
 module_logger.setLevel(DEBUG)
 
 
@@ -35,29 +40,29 @@ class Scenario:
     """
 
     game_classes = {
-        'MissionGroup': lambda d: SceneObject(d),
-        'DecalRoad': lambda d: __import__("beamngpy").DecalRoad(d),
+        "MissionGroup": lambda d: SceneObject(d),
+        "DecalRoad": lambda d: __import__("beamngpy").DecalRoad(d),
     }
 
     @staticmethod
     def from_dict(d):
-        if 'sourceFile' in d:
-            path = d['sourceFile']
-            del d['sourceFile']
+        if "sourceFile" in d:
+            path = d["sourceFile"]
+            del d["sourceFile"]
         else:
             path = None
 
-        if 'levelName' in d:
-            level = d['levelName']
-            del d['levelName']
+        if "levelName" in d:
+            level = d["levelName"]
+            del d["levelName"]
         else:
-            level = 'unknown'
+            level = "unknown"
 
-        if 'name' in d:
-            name = d['name']
-            del d['name']
+        if "name" in d:
+            name = d["name"]
+            del d["name"]
         else:
-            name = 'unknown'
+            name = "unknown"
 
         scenario = Scenario(level, name, path, **d)
 
@@ -97,7 +102,7 @@ class Scenario:
 
         self.bng = None
 
-        self.logger = getLogger(f'{LOGGER_ID}.Scenario')
+        self.logger = getLogger(f"{LOGGER_ID}.Scenario")
         self.logger.setLevel(DEBUG)
 
     def _get_objects_list(self):
@@ -112,18 +117,20 @@ class Scenario:
         objs = list()
         for obj in self.objects:
             obj_dict = dict(type=obj.type, id=obj.id)
-            obj_dict['options'] = copy.deepcopy(obj.opts)
+            obj_dict["options"] = copy.deepcopy(obj.opts)
 
-            pos_str = '{} {} {}'.format(*obj.pos)
+            pos_str = "{} {} {}".format(*obj.pos)
             rot_mat = quat_as_rotation_mat_str(obj.rot)
-            scale_str = '{} {} {}'.format(*obj.scale)
-            obj_dict['options']['position'] = pos_str
-            obj_dict['options']['rotationMatrix'] = rot_mat
-            obj_dict['options']['scale'] = scale_str
+            scale_str = "{} {} {}".format(*obj.scale)
+            obj_dict["options"]["position"] = pos_str
+            obj_dict["options"]["rotationMatrix"] = rot_mat
+            obj_dict["options"]["scale"] = scale_str
 
             objs.append(obj_dict)
-        self.logger.debug(f'The scenario {self.name} has {len(objs)} '
-                          'objects of type `beamngpy.ScenarioObject`')
+        self.logger.debug(
+            f"The scenario {self.name} has {len(objs)} "
+            "objects of type `beamngpy.ScenarioObject`"
+        )
         return objs
 
     def _get_info_dict(self):
@@ -136,25 +143,26 @@ class Scenario:
             simulator.
         """
         info = dict()
-        info['name'] = self.options.get('human_name', self.name)
-        info['description'] = self.options.get('description', None)
-        info['difficulty'] = self.options.get('difficulty', 0)
-        info['authors'] = self.options.get('authors', 'BeamNGpy')
-        info['lapConfig'] = self.checkpoints
+        info["name"] = self.options.get("human_name", self.name)
+        info["description"] = self.options.get("description", None)
+        info["difficulty"] = self.options.get("difficulty", 0)
+        info["authors"] = self.options.get("authors", "BeamNGpy")
+        info["lapConfig"] = self.checkpoints
 
         vehicles_dict = dict()
         for vehicle in self.vehicles:
-            vehicles_dict[vehicle.vid] = {'playerUsable': True}
+            vehicles_dict[vehicle.vid] = {"playerUsable": True}
 
         if self.vehicles:
             if self._focus_vehicle is None:
                 self._focus_vehicle = next(iter(self.vehicles)).vid
 
-            vehicles_dict[self._focus_vehicle]['startFocus'] = True
+            vehicles_dict[self._focus_vehicle]["startFocus"] = True
 
-        info['vehicles'] = vehicles_dict
-        info['prefabs'] = ['levels/{}/scenarios/{}.prefab'.format(self.level,
-                                                                  self.name)]
+        info["vehicles"] = vehicles_dict
+        info["prefabs"] = [
+            "levels/{}/scenarios/{}.prefab".format(self.level, self.name)
+        ]
 
         return info
 
@@ -172,12 +180,14 @@ class Scenario:
             pos, rot = self._vehicle_locations[vehicle.vid]
             vehicle_dict = dict(vid=vehicle.vid)
             vehicle_dict.update(vehicle.options)
-            vehicle_dict['position'] = ' '.join([str(p) for p in pos])
-            vehicle_dict['rotationMatrix'] = quat_as_rotation_mat_str(rot)
+            vehicle_dict["position"] = " ".join([str(p) for p in pos])
+            vehicle_dict["rotationMatrix"] = quat_as_rotation_mat_str(rot)
             vehicles.append(vehicle_dict)
         vehicle_names = [v.vid for v in self.vehicles]
-        self.logger.debug(f'The scenario {self.name} has {len(vehicles)} '
-                          f'vehicles: {", ".join(vehicle_names)}')
+        self.logger.debug(
+            f"The scenario {self.name} has {len(vehicles)} "
+            f'vehicles: {", ".join(vehicle_names)}'
+        )
         return vehicles
 
     def _get_roads_list(self):
@@ -193,15 +203,16 @@ class Scenario:
             road_dict = dict(**road.__dict__)
 
             if road.rid is None:
-                road_id = 'beamngpy_road_{}_{:03}'.format(self.name, idx)
+                road_id = "beamngpy_road_{}_{:03}".format(self.name, idx)
             else:
                 road_id = road.rid
-            road_dict['road_id'] = road_id
-            road_dict['render_priority'] = idx
+            road_dict["road_id"] = road_id
+            road_dict["render_priority"] = idx
 
             ret.append(road_dict)
-        self.logger.debug(f'The scenario {self.name} has {len(ret)} '
-                          'scenario-specific roads.')
+        self.logger.debug(
+            f"The scenario {self.name} has {len(ret)} " "scenario-specific roads."
+        )
         return ret
 
     def _get_mesh_roads_list(self):
@@ -217,15 +228,16 @@ class Scenario:
             road_dict = dict(**road.__dict__)
 
             if road.rid is None:
-                road_id = 'beamngpy_mesh_road_{}_{:03}'.format(self.name, idx)
+                road_id = "beamngpy_mesh_road_{}_{:03}".format(self.name, idx)
             else:
                 road_id = road.rid
-            road_dict['road_id'] = road_id
-            road_dict['render_priority'] = idx
+            road_dict["road_id"] = road_id
+            road_dict["render_priority"] = idx
 
             ret.append(road_dict)
-        self.logger.debug(f'The scenario {self.name} has {len(ret)} '
-                          'scenario-specific mesh roads.')
+        self.logger.debug(
+            f"The scenario {self.name} has {len(ret)} " "scenario-specific mesh roads."
+        )
         return ret
 
     def _get_prefab(self):
@@ -236,14 +248,16 @@ class Scenario:
         Returns:
             Prefab code for the simulator.
         """
-        template = TEMPLATE_ENV.get_template('prefab')
+        template = TEMPLATE_ENV.get_template("prefab")
 
         vehicles = self._get_vehicles_list()
         roads = self._get_roads_list()
         mesh_roads = self._get_mesh_roads_list()
         objs = self._get_objects_list()
 
-        return template.render(vehicles=vehicles, roads=roads, mesh_roads=mesh_roads, objects=objs)
+        return template.render(
+            vehicles=vehicles, roads=roads, mesh_roads=mesh_roads, objects=objs
+        )
 
     def _get_level_name(self):
         if isinstance(self.level, Level):
@@ -253,8 +267,7 @@ class Scenario:
 
     def _get_existing_vehicles(self, bng):
         current_vehicles = set(bng.get_current_vehicles().values())
-        self.logger.debug(
-            f'Got {len(current_vehicles)} vehicles from scenario.')
+        self.logger.debug(f"Got {len(current_vehicles)} vehicles from scenario.")
         self.transient_vehicles = current_vehicles.copy()
 
         for vehicle in self.vehicles:
@@ -283,12 +296,14 @@ class Scenario:
                                         the rotation as quaternion
         """
         if self.name == vehicle.vid:
-            error = 'Cannot have vehicle with the same name as the scenario:' \
-                    f' Scenario={self.name}, Vehicle={vehicle.vid}'
+            error = (
+                "Cannot have vehicle with the same name as the scenario:"
+                f" Scenario={self.name}, Vehicle={vehicle.vid}"
+            )
             raise BNGValueError(error)
 
         if vehicle in self.vehicles:
-            error = f'The vehicle \'{vehicle.vid}\' is already in the scenario.'
+            error = f"The vehicle '{vehicle.vid}' is already in the scenario."
             raise BNGValueError(error)
 
         if vehicle.connection:
@@ -296,16 +311,17 @@ class Scenario:
 
         self.vehicles.add(vehicle)
         self._vehicle_locations[vehicle.vid] = (pos, rot_quat)
-        self.logger.debug(f'Added vehicle with id \'{vehicle.vid}\'.')
+        self.logger.debug(f"Added vehicle with id '{vehicle.vid}'.")
 
         if self.bng:
-            self.bng.spawn_vehicle(
-                vehicle, pos, rot_quat=rot_quat, cling=cling)
+            self.bng.spawn_vehicle(vehicle, pos, rot_quat=rot_quat, cling=cling)
             self.transient_vehicles.add(vehicle)
             vehicle.connect(self.bng)
         else:
-            self.logger.debug('No beamngpy instance available. '
-                              f'Did not spawn vehicle with id \'{vehicle.vid}\'.')
+            self.logger.debug(
+                "No beamngpy instance available. "
+                f"Did not spawn vehicle with id '{vehicle.vid}'."
+            )
 
     def remove_vehicle(self, vehicle):
         """
@@ -320,14 +336,16 @@ class Scenario:
                 self.bng.despawn_vehicle(vehicle)
                 self.transient_vehicles.discard(vehicle)
             else:
-                self.logger.debug('No beamngpy instance available, cannot '
-                                  f'despawn vehicle with id \'{vehicle.vid}\'')
+                self.logger.debug(
+                    "No beamngpy instance available, cannot "
+                    f"despawn vehicle with id '{vehicle.vid}'"
+                )
 
             if vehicle.vid in self._vehicle_locations:
                 del self._vehicle_locations[vehicle.vid]
             self.vehicles.remove(vehicle)
         else:
-            self.logger.debug(f'No vehicle with id {vehicle.vid} found.')
+            self.logger.debug(f"No vehicle with id {vehicle.vid} found.")
 
     def get_vehicle(self, vehicle_id):
         """
@@ -342,7 +360,7 @@ class Scenario:
         for vehicle in self.vehicles:
             if vehicle.vid == vehicle_id:
                 return vehicle
-        self.logger.debug(f'Could not find vehicle with id {vehicle_id}')
+        self.logger.debug(f"Could not find vehicle with id {vehicle_id}")
         return None
 
     def set_initial_focus(self, vehicle_id):
@@ -380,8 +398,10 @@ class Scenario:
             name (str): The name the camera should be identified with.
         """
         if name in self.cameras.keys():
-            raise BNGValueError('One scenario cannot have multiple cameras'
-                                f'with the same name: "{name}"')
+            raise BNGValueError(
+                "One scenario cannot have multiple cameras"
+                f'with the same name: "{name}"'
+            )
         self.cameras[name] = camera
         camera.attach(None, name)
 
@@ -407,33 +427,32 @@ class Scenario:
         """
         if ids is None:
             ids = [f"wp{i}" for i in range(len(positions))]
-        assert(len(positions) == len(scales) == len(ids))
-        options = dict(rot_quat=(0, 0, 0, 1),
-                       drawDebug='0',
-                       directionalWaypoint='0',
-                       mode='Ignore',
-                       canSave='1',
-                       canSaveDynamicFields='1')
+        assert len(positions) == len(scales) == len(ids)
+        options = dict(
+            rot_quat=(0, 0, 0, 1),
+            drawDebug="0",
+            directionalWaypoint="0",
+            mode="Ignore",
+            canSave="1",
+            canSaveDynamicFields="1",
+        )
         for oid, p, s in zip(ids, positions, scales):
-            cp = ScenarioObject(oid=oid,
-                                name=oid,
-                                otype='BeamNGWaypoint',
-                                pos=p,
-                                scale=s,
-                                **options)
+            cp = ScenarioObject(
+                oid=oid, name=oid, otype="BeamNGWaypoint", pos=p, scale=s, **options
+            )
             self.add_object(cp)
         self.checkpoints.extend(ids)
 
     def _convert_scene_object(self, obj):
-        data = self.bng.get_scene_object_data(obj['id'])
-        clazz = data['class']
+        data = self.bng.get_scene_object_data(obj["id"])
+        clazz = data["class"]
         if clazz in Scenario.game_classes:
             converted = Scenario.game_classes[clazz](data)
         else:
             converted = SceneObject(data)
 
-        if 'children' in obj:
-            for child in obj['children']:
+        if "children" in obj:
+            for child in obj["children"]:
                 child = self._convert_scene_object(child)
                 converted.children.append(child)
 
@@ -441,7 +460,7 @@ class Scenario:
 
     def _fill_scene(self):
         scenetree = self.bng.get_scenetree()
-        assert scenetree['class'] == 'SimGroup'
+        assert scenetree["class"] == "SimGroup"
         self.scene = self._convert_scene_object(scenetree)
 
     def sync_scene(self):
@@ -467,22 +486,22 @@ class Scenario:
         """
         self.bng = bng
 
-        self.logger.debug(f'{len(self.proc_meshes)} procedural meshes.')
+        self.logger.debug(f"{len(self.proc_meshes)} procedural meshes.")
         for mesh in self.proc_meshes:
             mesh.place(self.bng)
 
-        self.logger.debug(f'Connecting to {len(self.cameras)} cameras.')
+        self.logger.debug(f"Connecting to {len(self.cameras)} cameras.")
         for _, cam in self.cameras.items():
             cam.connect(self.bng, None)
 
         if connect_existing:
             self._get_existing_vehicles(bng)
 
-        self.logger.debug(f'Connecting to {len(self.vehicles)} vehicles.')
+        self.logger.debug(f"Connecting to {len(self.vehicles)} vehicles.")
         for vehicle in self.vehicles:
             vehicle.connect(bng)
 
-        self.logger.info(f'Connected to scenario: {self.name}')
+        self.logger.info(f"Connected to scenario: {self.name}")
 
     def decode_frames(self, camera_data):
         """
@@ -507,10 +526,9 @@ class Scenario:
         for name, cam in self.cameras.items():
             request = cam.encode_engine_request()
             requests[name] = request
-            self.logger.debug('Added engine request for '
-                              f'camera with id <{name}>.')
+            self.logger.debug("Added engine request for " f"camera with id <{name}>.")
 
-        requests = dict(type='SensorRequest', sensors=requests)
+        requests = dict(type="SensorRequest", sensors=requests)
         return requests
 
     def get_engine_flags(self):
@@ -539,14 +557,14 @@ class Scenario:
             BNGError: If the scenario already has set its info .json file included.
         """
         if self.path is not None:
-            raise BNGError('This scenario already has an info file.')
+            raise BNGError("This scenario already has an info file.")
 
         level_name = self._get_level_name()
 
         prefab = self._get_prefab()
         info = self._get_info_dict()
-        self.logger.debug(f'Generated prefab:\n{prefab}\n')
-        self.logger.debug(f'Generated scenarios info dict:\n{info}\n')
+        self.logger.debug(f"Generated prefab:\n{prefab}\n")
+        self.logger.debug(f"Generated scenarios info dict:\n{info}\n")
 
         self.path = bng.create_scenario(level_name, self.name, prefab, info)
 
@@ -588,8 +606,9 @@ class Scenario:
             BNGError: If the scenario is not loaded.
         """
         if not self.bng:
-            raise BNGError('Scenario needs to be loaded into a BeamNGpy '
-                           'instance to be started.')
+            raise BNGError(
+                "Scenario needs to be loaded into a BeamNGpy " "instance to be started."
+            )
 
         self.bng.start_scenario()
         self.logger(f'Started scenario: "{self.name}"')
@@ -608,8 +627,10 @@ class Scenario:
             BNGError: If the scenario has not been loaded.
         """
         if not self.bng:
-            raise BNGError('Scenario needs to be loaded into a BeamNGpy '
-                           'instance to be restarted.')
+            raise BNGError(
+                "Scenario needs to be loaded into a BeamNGpy "
+                "instance to be restarted."
+            )
 
         while self.transient_vehicles:
             vehicle = self.transient_vehicles.pop()
@@ -623,14 +644,15 @@ class Scenario:
         Closes open connections and allocations of the scenario.
         """
         if not self.bng:
-            raise BNGError('Scenario needs to be loaded into a BeamNGpy '
-                           'instance to be stopped.')
+            raise BNGError(
+                "Scenario needs to be loaded into a BeamNGpy " "instance to be stopped."
+            )
 
         for vehicle in self.vehicles:
             vehicle.close()
 
         self.bng = None
-        self.logger.debug('Removed beamngpy instance from scenario class.')
+        self.logger.debug("Removed beamngpy instance from scenario class.")
 
     def find_waypoints(self):
         """
@@ -644,10 +666,12 @@ class Scenario:
             BNGError: If the scenario is not currently loaded.
         """
         if not self.bng:
-            raise BNGError('Scenario needs to be loaded into a BeamNGpy '
-                           'instance to find objects.')
+            raise BNGError(
+                "Scenario needs to be loaded into a BeamNGpy "
+                "instance to find objects."
+            )
 
-        return self.bng.find_objects_class('BeamNGWaypoint')
+        return self.bng.find_objects_class("BeamNGWaypoint")
 
     def find_procedural_meshes(self):
         """
@@ -661,10 +685,12 @@ class Scenario:
             BNGError: If the scenario is not currently loaded.
         """
         if not self.bng:
-            raise BNGError('Scenario needs to be loaded into a BeamNGpy '
-                           'instance to find objects.')
+            raise BNGError(
+                "Scenario needs to be loaded into a BeamNGpy "
+                "instance to find objects."
+            )
 
-        return self.bng.find_objects_class('ProceduralMesh')
+        return self.bng.find_objects_class("ProceduralMesh")
 
     def find_static_objects(self):
         """
@@ -678,10 +704,12 @@ class Scenario:
             BNGError: If the scenario is not currently loaded.
         """
         if not self.bng:
-            raise BNGError('Scenario needs to be loaded into a BeamNGpy '
-                           'instance to find objects.')
+            raise BNGError(
+                "Scenario needs to be loaded into a BeamNGpy "
+                "instance to find objects."
+            )
 
-        return self.bng.find_objects_class('TSStatic')
+        return self.bng.find_objects_class("TSStatic")
 
     def update(self):
         """
@@ -693,8 +721,10 @@ class Scenario:
             BNGError: If the scenario is currently not loaded.
         """
         if not self.bng:
-            raise BNGError('Scenario needs to be loaded into a BeamNGpy '
-                           'instance to update its state.')
+            raise BNGError(
+                "Scenario needs to be loaded into a BeamNGpy "
+                "instance to update its state."
+            )
 
         self.bng.update_scenario()
 
@@ -715,17 +745,21 @@ class Scenario:
 
         """
         if not self.bng:
-            raise BNGError('Scenario needs to be loaded into a BeamNGpy '
-                           'instance for rendering cameras.')
+            raise BNGError(
+                "Scenario needs to be loaded into a BeamNGpy "
+                "instance for rendering cameras."
+            )
 
         sensor_data = self.bng.render_cameras()
         for cam_name, cam_data in sensor_data.items():
-            cam_data.pop('type')
+            cam_data.pop("type")
             self.cameras[cam_name].data = cam_data
 
-        create_warning('The return type of `.Scenario.render_cameras` '
-                       'will be None in future versions',
-                       DeprecationWarning)
+        create_warning(
+            "The return type of `.Scenario.render_cameras` "
+            "will be None in future versions",
+            DeprecationWarning,
+        )
 
         return sensor_data
 
@@ -745,29 +779,29 @@ class ScenarioObject:
         pos = None
         rot_quat = None
         scale = None
-        if 'id' in d:
-            oid = d['id']
-            del d['id']
+        if "id" in d:
+            oid = d["id"]
+            del d["id"]
 
-        if 'name' in d:
-            name = d['name']
-            del d['name']
+        if "name" in d:
+            name = d["name"]
+            del d["name"]
 
-        if 'class' in d:
-            otype = d['class']
-            del d['class']
+        if "class" in d:
+            otype = d["class"]
+            del d["class"]
 
-        if 'pos' in d:
-            pos = d['position']
-            del d['position']
+        if "pos" in d:
+            pos = d["position"]
+            del d["position"]
 
-        if 'rot' in d:
-            rot_quat = d['rotation']
-            del d['rotation']
+        if "rot" in d:
+            rot_quat = d["rotation"]
+            del d["rotation"]
 
-        if 'scale' in d:
-            scale = d['scale']
-            del d['scale']
+        if "scale" in d:
+            scale = d["scale"]
+            del d["scale"]
 
         return ScenarioObject(oid, name, otype, pos, scale, rot_quat, **d)
 
@@ -801,7 +835,7 @@ class ScenarioObject:
         return hash(self.id)
 
     def __str__(self):
-        s = '{} [{}:{}] @ ({:5.2f}, {:5.2f}, {:5.2f})'
+        s = "{} [{}:{}] @ ({:5.2f}, {:5.2f}, {:5.2f})"
         s = s.format(self.type, self.id, self.name, *self.pos)
         return s
 
@@ -811,29 +845,29 @@ class ScenarioObject:
 
 class SceneObject:
     def __init__(self, options):
-        self.id = options.get('id', None)
-        if 'id' in options:
-            del options['id']
+        self.id = options.get("id", None)
+        if "id" in options:
+            del options["id"]
 
-        self.name = options.get('name', None)
-        if 'name' in options:
-            del options['name']
+        self.name = options.get("name", None)
+        if "name" in options:
+            del options["name"]
 
-        self.type = options.get('class', None)
-        if 'type' in options:
-            del options['type']
+        self.type = options.get("class", None)
+        if "type" in options:
+            del options["type"]
 
-        self.pos = options.get('position', [0, 0, 0])
-        if 'position' in options:
-            del options['position']
+        self.pos = options.get("position", [0, 0, 0])
+        if "position" in options:
+            del options["position"]
 
-        self.rot = options.get('rotation', [0, 0, 0, 0])
-        if 'rotation' in options:
-            del options['rotation']
+        self.rot = options.get("rotation", [0, 0, 0, 0])
+        if "rotation" in options:
+            del options["rotation"]
 
-        self.scale = options.get('scale', [0, 0, 0])
-        if 'scale' in options:
-            del options['scale']
+        self.scale = options.get("scale", [0, 0, 0])
+        if "scale" in options:
+            del options["scale"]
 
         self.options = options
         self.children = []
@@ -848,7 +882,7 @@ class SceneObject:
         return hash(self.id)
 
     def __str__(self):
-        s = '{} [{}:{}] @ ({:5.2f}, {:5.2f}, {:5.2f})'
+        s = "{} [{}:{}] @ ({:5.2f}, {:5.2f}, {:5.2f})"
         s = s.format(self.type, self.id, self.name, *self.pos)
         return s
 
@@ -858,6 +892,6 @@ class SceneObject:
 
 class StaticObject(ScenarioObject):
     def __init__(self, name, pos, scale, shape, rot_quat=None):
-        super(StaticObject, self).__init__(name, None, 'TSStatic',
-                                           pos, scale, rot_quat=rot_quat,
-                                           shapeName=shape)
+        super(StaticObject, self).__init__(
+            name, None, "TSStatic", pos, scale, rot_quat=rot_quat, shapeName=shape
+        )

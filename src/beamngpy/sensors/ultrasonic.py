@@ -8,11 +8,34 @@ will not update automatically at all. However, ad-hoc polling requests can be se
 from logging import DEBUG, getLogger
 from beamngpy.beamngcommon import LOGGER_ID
 
+
 class Ultrasonic:
-    def __init__(self, name, bng, vehicle=None, requested_update_time=0.1, update_priority=0.0, pos=(0, 0, 1.7), dir=(0, -1, 0), up=(0, 0, 1),
-        resolution=(200, 200), field_of_view_y=5.7, near_far_planes=(0.1, 5.1), range_roundess=-1.15, range_cutoff_sensitivity=0.0, range_shape=0.3,
-        range_focus=0.376, range_min_cutoff=0.1, range_direct_max_cutoff=5.0, sensitivity=3.0, fixed_window_size=10, is_visualised=True, is_static=False,
-        is_snapping_desired=False, is_force_inside_triangle=False):
+    def __init__(
+        self,
+        name,
+        bng,
+        vehicle=None,
+        requested_update_time=0.1,
+        update_priority=0.0,
+        pos=(0, 0, 1.7),
+        dir=(0, -1, 0),
+        up=(0, 0, 1),
+        resolution=(200, 200),
+        field_of_view_y=5.7,
+        near_far_planes=(0.1, 5.1),
+        range_roundess=-1.15,
+        range_cutoff_sensitivity=0.0,
+        range_shape=0.3,
+        range_focus=0.376,
+        range_min_cutoff=0.1,
+        range_direct_max_cutoff=5.0,
+        sensitivity=3.0,
+        fixed_window_size=10,
+        is_visualised=True,
+        is_static=False,
+        is_snapping_desired=False,
+        is_force_inside_triangle=False,
+    ):
         """
         Creates an ultrasonic sensor.
         Args:
@@ -41,7 +64,7 @@ class Ultrasonic:
             is_snapping_desired (bool): A flag which indicates whether or not to snap the sensor to the nearest vehicle triangle (not used for static sensors).
             is_force_inside_triangle (bool): A flag which indicates if the sensor should be forced inside the nearest vehicle triangle (not used for static sensors).
         """
-        self.logger = getLogger(f'{LOGGER_ID}.Ultrasonic')
+        self.logger = getLogger(f"{LOGGER_ID}.Ultrasonic")
         self.logger.setLevel(DEBUG)
 
         # Cache some properties we will need later.
@@ -49,10 +72,31 @@ class Ultrasonic:
         self.name = name
 
         # Create and initialise this sensor in the simulation.
-        bng.open_ultrasonic(name, vehicle, requested_update_time, update_priority, pos, dir, up, resolution, field_of_view_y, near_far_planes,
-            range_roundess, range_cutoff_sensitivity, range_shape, range_focus, range_min_cutoff, range_direct_max_cutoff, sensitivity, fixed_window_size,
-            is_visualised, is_static, is_snapping_desired, is_force_inside_triangle)
-        self.logger.debug('Ultrasonic - sensor created: 'f'{self.name}')
+        bng.open_ultrasonic(
+            name,
+            vehicle,
+            requested_update_time,
+            update_priority,
+            pos,
+            dir,
+            up,
+            resolution,
+            field_of_view_y,
+            near_far_planes,
+            range_roundess,
+            range_cutoff_sensitivity,
+            range_shape,
+            range_focus,
+            range_min_cutoff,
+            range_direct_max_cutoff,
+            sensitivity,
+            fixed_window_size,
+            is_visualised,
+            is_static,
+            is_snapping_desired,
+            is_force_inside_triangle,
+        )
+        self.logger.debug("Ultrasonic - sensor created: " f"{self.name}")
 
     def remove(self):
         """
@@ -60,7 +104,7 @@ class Ultrasonic:
         """
         # Remove this sensor from the simulation.
         self.bng.close_ultrasonic(self.name)
-        self.logger.debug('Ultrasonic - sensor removed: 'f'{self.name}')
+        self.logger.debug("Ultrasonic - sensor removed: " f"{self.name}")
 
     def poll(self):
         """
@@ -70,8 +114,10 @@ class Ultrasonic:
             (dict): A dictionary containing the distance measurement and the window (min and mix values) in which it was computed.
         """
         # Send and receive a request for readings data from this sensor.
-        distance_measurement = self.bng.poll_ultrasonic(self.name)['data']
-        self.logger.debug('Ultrasonic - sensor readings received from simulation: 'f'{self.name}')
+        distance_measurement = self.bng.poll_ultrasonic(self.name)["data"]
+        self.logger.debug(
+            "Ultrasonic - sensor readings received from simulation: " f"{self.name}"
+        )
 
         return distance_measurement
 
@@ -83,8 +129,8 @@ class Ultrasonic:
         Returns:
             (int): A unique Id number for the ad-hoc request.
         """
-        self.logger.debug('Ultrasonic - ad-hoc polling request sent: 'f'{self.name}')
-        return self.bng.send_ad_hoc_request_ultrasonic(self.name)['data']
+        self.logger.debug("Ultrasonic - ad-hoc polling request sent: " f"{self.name}")
+        return self.bng.send_ad_hoc_request_ultrasonic(self.name)["data"]
 
     def is_ad_hoc_poll_request_ready(self, request_id):
         """
@@ -94,7 +140,10 @@ class Ultrasonic:
         Returns:
             (bool): A flag which indicates if the ad-hoc polling request is complete.
         """
-        self.logger.debug('Ultrasonic - ad-hoc polling request checked for completion: 'f'{self.name}')
+        self.logger.debug(
+            "Ultrasonic - ad-hoc polling request checked for completion: "
+            f"{self.name}"
+        )
         return self.bng.is_ad_hoc_poll_request_ready_ultrasonic(request_id)
 
     def collect_ad_hoc_poll_request(self, request_id):
@@ -105,8 +154,11 @@ class Ultrasonic:
         Returns:
             (dict): The readings data.
         """
-        readings = self.bng.collect_ad_hoc_poll_request_ultrasonic(request_id)['data']
-        self.logger.debug('Ultrasonic - ad-hoc polling request returned and processed: 'f'{self.name}')
+        readings = self.bng.collect_ad_hoc_poll_request_ultrasonic(request_id)["data"]
+        self.logger.debug(
+            "Ultrasonic - ad-hoc polling request returned and processed: "
+            f"{self.name}"
+        )
 
         return readings
 
@@ -116,7 +168,7 @@ class Ultrasonic:
         Returns:
             (float): The requested update time.
         """
-        return self.bng.get_ultrasonic_requested_update_time(self.name)['data']
+        return self.bng.get_ultrasonic_requested_update_time(self.name)["data"]
 
     def get_update_priority(self):
         """
@@ -124,7 +176,7 @@ class Ultrasonic:
         Returns:
             (float): The update priority value.
         """
-        return self.bng.get_ultrasonic_update_priority(self.name)['data']
+        return self.bng.get_ultrasonic_update_priority(self.name)["data"]
 
     def get_position(self):
         """
@@ -132,8 +184,8 @@ class Ultrasonic:
         Returns:
             (list): The sensor position.
         """
-        table = self.bng.get_ultrasonic_sensor_position(self.name)['data']
-        return [table['x'], table['y'], table['z']]
+        table = self.bng.get_ultrasonic_sensor_position(self.name)["data"]
+        return [table["x"], table["y"], table["z"]]
 
     def get_direction(self):
         """
@@ -141,8 +193,8 @@ class Ultrasonic:
         Returns:
             (list): The sensor direction.
         """
-        table = self.bng.get_ultrasonic_sensor_direction(self.name)['data']
-        return [table['x'], table['y'], table['z']]
+        table = self.bng.get_ultrasonic_sensor_direction(self.name)["data"]
+        return [table["x"], table["y"], table["z"]]
 
     def get_max_pending_requests(self):
         """
@@ -151,7 +203,7 @@ class Ultrasonic:
             (int): The max pending requests value.
         """
 
-        return self.bng.get_ultrasonic_max_pending_gpu_requests(self.name)['data']
+        return self.bng.get_ultrasonic_max_pending_gpu_requests(self.name)["data"]
 
     def get_is_visualised(self):
         """
@@ -160,7 +212,7 @@ class Ultrasonic:
             (bool): A flag which indicates if this ultrasonic sensor is visualised or not.
         """
 
-        return self.bng.get_ultrasonic_is_visualised(self.name)['data']
+        return self.bng.get_ultrasonic_is_visualised(self.name)["data"]
 
     def set_requested_update_time(self, requested_update_time):
         """
@@ -187,7 +239,9 @@ class Ultrasonic:
             max_pending_requests (int): The new max pending requests value.
         """
 
-        self.bng.set_ultrasonic_max_pending_gpu_requests(self.name, max_pending_requests)
+        self.bng.set_ultrasonic_max_pending_gpu_requests(
+            self.name, max_pending_requests
+        )
 
     def set_is_visualised(self, is_visualised):
         """

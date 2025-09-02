@@ -5,7 +5,8 @@ from struct import pack, unpack
 from time import sleep
 from .beamngcommon import LOGGER_ID, PROTOCOL_VERSION, BNGError, BNGValueError
 
-BUF_SIZE = 131072
+BUF_SIZE = 4194304
+
 
 class Connection:
     """
@@ -25,7 +26,7 @@ class Connection:
             The conversion, if it was possible to convert. Otherwise the untouched binary data.
         """
         try:
-            return data.decode('utf-8')
+            return data.decode("utf-8")
         except:
             return data
 
@@ -72,10 +73,10 @@ class Connection:
         self.bng = bng
         self.host = host
         self.port = port
-        self.skt = None                                                         # The socket related to this connection instance. This is set upon connecting.
-        self.logger = logging.getLogger(f'{LOGGER_ID}.BeamNGpy')
+        self.skt = None  # The socket related to this connection instance. This is set upon connecting.
+        self.logger = logging.getLogger(f"{LOGGER_ID}.BeamNGpy")
         self.logger.setLevel(logging.DEBUG)
-        self.comm_logger = logging.getLogger(f'{LOGGER_ID}.communication')
+        self.comm_logger = logging.getLogger(f"{LOGGER_ID}.communication")
 
     def connect_to_vehicle(self, vehicle, tries=25):
         """
@@ -90,29 +91,29 @@ class Connection:
 
         # If we do not have a port (ie because it is the first time we wish to send to the given vehicle), then fetch a new port from the simulator.
         if self.port is None:
-            connection_msg = {'type': 'StartVehicleConnection'}
-            connection_msg['vid'] = vehicle.vid
+            connection_msg = {"type": "StartVehicleConnection"}
+            connection_msg["vid"] = vehicle.vid
             if vehicle.extensions is not None:
-                connection_msg['exts'] = vehicle.extensions
+                connection_msg["exts"] = vehicle.extensions
             self.bng.connection.send(connection_msg)
             resp = self.bng.connection.recv()
-            assert resp['type'] == 'StartVehicleConnection'
-            vid = resp['vid']
+            assert resp["type"] == "StartVehicleConnection"
+            vid = resp["vid"]
             assert vid == vehicle.vid
-            self.port = int(resp['result'])
+            self.port = int(resp["result"])
             self.logger.debug(f"Created new vehicle connection on port {self.port}")
-            self.logger.info(f'Vehicle {vid} connected to simulation.')
+            self.logger.info(f"Vehicle {vid} connected to simulation.")
 
         # Now attempt to connect to the given vehicle.
         flags = vehicle.get_engine_flags()
         self.bng.set_engine_flags(flags)
         while tries > 0:
             try:
-                self.logger.info(f'Attempting to connect to vehicle {vehicle.vid}')
+                self.logger.info(f"Attempting to connect to vehicle {vehicle.vid}")
                 self.skt.connect((self.host, self.port))
                 break
             except (ConnectionRefusedError, ConnectionAbortedError) as err:
-                msg = f'Error connecting to BeamNG.tech vehicle {vehicle.vid}. {tries} tries left.'
+                msg = f"Error connecting to BeamNG.tech vehicle {vehicle.vid}. {tries} tries left."
                 self.logger.error(msg)
                 self.logger.exception(err)
                 sleep(5)
@@ -120,7 +121,7 @@ class Connection:
 
         # Send a first message across the socket to ensure we have matching protocol values.
         self.hello()
-        self.logger.info(f'Successfully connected to vehicle {vehicle.vid}.')
+        self.logger.info(f"Successfully connected to vehicle {vehicle.vid}.")
 
         # Connect the vehicle sensors.
         for _, sensor in vehicle.sensors.items():
@@ -142,7 +143,9 @@ class Connection:
 
         # Attempt to connect to the simulator through this socket.
         if log_tries:
-            self.logger.info('Connecting to BeamNG.tech at: 'f'({self.host}, {self.port})')
+            self.logger.info(
+                "Connecting to BeamNG.tech at: " f"({self.host}, {self.port})"
+            )
         connected = False
         while tries > 0:
             try:
@@ -151,7 +154,9 @@ class Connection:
                 break
             except (ConnectionRefusedError, ConnectionAbortedError) as err:
                 if log_tries:
-                    self.logger.error(f'Error connecting to BeamNG.tech. {tries} tries left.')
+                    self.logger.error(
+                        f"Error connecting to BeamNG.tech. {tries} tries left."
+                    )
                     self.logger.exception(err)
                 tries -= 1
                 if tries > 0:
@@ -160,7 +165,7 @@ class Connection:
         if connected:
             self.hello()
             if log_tries:
-                self.logger.info('BeamNGpy successfully connected to BeamNG.')
+                self.logger.info("BeamNGpy successfully connected to BeamNG.")
         return connected
 
     def disconnect(self):
@@ -196,14 +201,18 @@ class Connection:
         Args:
             data (dict): The data to encode and send
         """
-        self.comm_logger.debug(f'Sending {data}.')
+        self.comm_logger.debug(f"Sending {data}.")
         data = msgpack.packb(data, use_bin_type=True)
-        length = pack('!I', len(data))                                  # Prefix the message length to the front of the message data.
+        length = pack(
+            "!I", len(data)
+        )  # Prefix the message length to the front of the message data.
         data = length + data
         try:
-            return self.skt.sendall(data)                               # First, attempt to send over the current socket stored in this Connection instance.
+            return self.skt.sendall(
+                data
+            )  # First, attempt to send over the current socket stored in this Connection instance.
         except socket.error:
-            self.reconnect()                                            # If the send has failed, we attempt to re-connect then we send again.
+            self.reconnect()  # If the send has failed, we attempt to re-connect then we send again.
             return self.skt.sendall(data)
 
     def recv(self):
@@ -216,19 +225,19 @@ class Connection:
         """
         # First, attempt to receive and decode the message length.
         packed_length = self._recv_exactly(4)
-        length = unpack('!I', packed_length)[0]
+        length = unpack("!I", packed_length)[0]
 
         # Now knowing the message length, attempt to recieve and decode the message body, populating a buffer as we go.
         recv_buffer = self._recv_exactly(length)
         data = msgpack.unpackb(recv_buffer, raw=False, strict_map_key=False)
-        self.comm_logger.debug(f'Received {data}.')
+        self.comm_logger.debug(f"Received {data}.")
 
         # Converts all non-binary strings in the data into utf-8 format.
         data = self._string_cleanup(data)
-        if 'bngError' in data:
-            raise BNGError(data['bngError'])
-        if 'bngValueError' in data:
-            raise BNGValueError(data['bngValueError'])
+        if "bngError" in data:
+            raise BNGError(data["bngError"])
+        if "bngValueError" in data:
+            raise BNGValueError(data["bngValueError"])
 
         return data
 
@@ -243,35 +252,39 @@ class Connection:
         Returns:
             The response received from the simulator as a dictionary.
         """
-        self.logger.debug(f'Sending message of type {req} to BeamNG.tech\'s game engine in blocking mode.')
-        kwargs['type'] = req
+        self.logger.debug(
+            f"Sending message of type {req} to BeamNG.tech's game engine in blocking mode."
+        )
+        kwargs["type"] = req
         self.send(kwargs)
         resp = self.recv()
-        if resp['type'] != req:
+        if resp["type"] != req:
             msg = 'Got Message type "{}" but expected "{}".'
-            msg = msg.format(resp['type'], req)
+            msg = msg.format(resp["type"], req)
             raise BNGValueError(msg)
         self.logger.debug(f"Got response for message of type {req}.")
 
-        if 'result' in resp:
-            return resp['result']
+        if "result" in resp:
+            return resp["result"]
         return None
 
     def hello(self):
         """
         First function called after connections. Exchanges the protocol version with the connected simulator and raises an error upon mismatch.
         """
-        data = dict(type='Hello')
-        data['protocolVersion'] = PROTOCOL_VERSION
+        data = dict(type="Hello")
+        data["protocolVersion"] = PROTOCOL_VERSION
         self.send(data)
         resp = self.recv()
-        assert resp['type'] == 'Hello'
-        if resp['protocolVersion'] != PROTOCOL_VERSION:
-            msg = 'Mismatching BeamNGpy protocol versions. Please ensure both BeamNG.tech and BeamNGpy are using the desired versions.\n' \
-                  f'BeamNGpy\'s is: {PROTOCOL_VERSION}' \
-                  f'BeamNG.tech\'s is: { resp["protocolVersion"] }'
+        assert resp["type"] == "Hello"
+        if resp["protocolVersion"] != PROTOCOL_VERSION:
+            msg = (
+                "Mismatching BeamNGpy protocol versions. Please ensure both BeamNG.tech and BeamNGpy are using the desired versions.\n"
+                f"BeamNGpy's is: {PROTOCOL_VERSION}"
+                f'BeamNG.tech\'s is: { resp["protocolVersion"] }'
+            )
             raise BNGError(msg)
-        self.logger.info('Successfully connected to BeamNG.tech.')
+        self.logger.info("Successfully connected to BeamNG.tech.")
 
     def _initialize_socket(self):
         """
@@ -289,15 +302,6 @@ class Connection:
         Returns:
             An array of length ``length`` with the received data.
         """
-        recv_buffer = []
-        while length > 0:
-            try:
-                received = self.skt.recv(min(BUF_SIZE, length))
-            except socket.error:
-                self.reconnect()
-                received = self.skt.recv(min(BUF_SIZE, length))
-            recv_buffer.extend(received)
-            length -= len(received)
-        assert length == 0
+        recv_buffer = bytes(self.skt.recv(min(BUF_SIZE, length), socket.MSG_WAITALL))
 
-        return bytes(recv_buffer)
+        return recv_buffer

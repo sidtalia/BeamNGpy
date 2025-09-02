@@ -1,5 +1,6 @@
 from .sensor import Sensor
 
+
 class Timer(Sensor):
     """
     The timer sensor keeps track of the time that has passed since the
@@ -16,5 +17,5 @@ class Timer(Sensor):
         super().__init__()
 
     def encode_engine_request(self):
-        req = dict(type='Timer')
+        req = dict(type="Timer")
         return req

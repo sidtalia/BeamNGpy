@@ -15,11 +15,11 @@ class IMU(Sensor):
         super().__init__()
 
         if pos is not None and node is not None:
-            raise BNGValueError('Cannot specify both position and node for '
-                                'an IMU')
+            raise BNGValueError("Cannot specify both position and node for " "an IMU")
         if pos is None and node is None:
-            raise BNGValueError('Either position or node have to be specified '
-                                'for an IMU')
+            raise BNGValueError(
+                "Either position or node have to be specified " "for an IMU"
+            )
 
         self._pos = pos
         self._node = node
@@ -41,6 +41,6 @@ class IMU(Sensor):
         vehicle.remove_imu(self._name)
 
     def encode_vehicle_request(self):
-        req = dict(type='IMU')
-        req['name'] = self._name
+        req = dict(type="IMU")
+        req["name"] = self._name
         return req

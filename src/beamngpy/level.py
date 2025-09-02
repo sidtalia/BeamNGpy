@@ -11,7 +11,7 @@
 from .beamngcommon import LOGGER_ID
 from logging import getLogger, DEBUG
 
-module_logger = getLogger(f'{LOGGER_ID}.level')
+module_logger = getLogger(f"{LOGGER_ID}.level")
 module_logger.setLevel(DEBUG)
 
 
@@ -23,24 +23,24 @@ class Level:
 
     @staticmethod
     def from_dict(d):
-        if 'levelName' in d:
-            name = d['levelName']
-            del d['levelName']
+        if "levelName" in d:
+            name = d["levelName"]
+            del d["levelName"]
         else:
-            name = 'unknown'
+            name = "unknown"
 
-        if 'size' in d:
-            size = d['size']
-            del d['size']
+        if "size" in d:
+            size = d["size"]
+            del d["size"]
         else:
             size = [-1, -1]
 
-        if 'misFilePath' in d:
-            path = d['misFilePath']
-            if path[0] == '/':
+        if "misFilePath" in d:
+            path = d["misFilePath"]
+            if path[0] == "/":
                 #  Drop leading / in path
                 path = path[1:]
-            del d['misFilePath']
+            del d["misFilePath"]
         else:
             path = None
 
@@ -49,21 +49,22 @@ class Level:
         return level
 
     def __init__(self, name, size, path, **props):
-        self.logger = getLogger(f'{LOGGER_ID}.Level')
+        self.logger = getLogger(f"{LOGGER_ID}.Level")
         self.logger.setLevel(DEBUG)
         self.name = name
         self.size = size
         self.path = path
         if path is None:
             # Use object id as path to make it unique when none is given
-            path = 'unknown.{}'.format(id(self))
-            self.logger.debug(f'No path given, setting path to \'{path}\'')
+            path = "unknown.{}".format(id(self))
+            self.logger.debug(f"No path given, setting path to '{path}'")
 
         self.properties = {**props}
         self.scenarios = {}
-        prop_description = ', '.join(list(self.properties.keys()))
-        self.logger.debug('adding these properties to level object: '
-                          f'{prop_description}')
+        prop_description = ", ".join(list(self.properties.keys()))
+        self.logger.debug(
+            "adding these properties to level object: " f"{prop_description}"
+        )
 
     def __str__(self):
         return self.name

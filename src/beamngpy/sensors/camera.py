@@ -16,11 +16,11 @@ from xml.etree.ElementTree import Element, SubElement
 
 import numpy as np
 from beamngpy.beamngcommon import LOGGER_ID, BNGValueError
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont
+import time
 
 
 class Camera:
-
     @staticmethod
     def extract_bounding_boxes(semantic_data, instance_data, classes):
         """
@@ -44,7 +44,9 @@ class Camera:
         instance_data = np.array(instance_data)
 
         if semantic_data.shape != instance_data.shape:
-            raise BNGValueError('Error - The given semantic and instance annotation images have different resolutions.')
+            raise BNGValueError(
+                "Error - The given semantic and instance annotation images have different resolutions."
+            )
 
         bounding_boxes = {}
         for y in range(semantic_data.shape[0]):
@@ -56,21 +58,21 @@ class Camera:
 
                 clazz = semantic_data[y, x]
                 clazz_key = clazz[0] * 65536 + clazz[1] * 256 + clazz[2]
-                if classes[clazz_key] == 'BACKGROUND':
+                if classes[clazz_key] == "BACKGROUND":
                     continue
 
                 if colour_key in bounding_boxes:
                     entry = bounding_boxes[colour_key]
-                    box = entry['bbox']
+                    box = entry["bbox"]
                     box[0] = min(box[0], x)
                     box[1] = min(box[1], y)
                     box[2] = max(box[2], x)
                     box[3] = max(box[3], y)
                 else:
                     entry = {
-                        'bbox': [x, y, x, y],
-                        'class': classes[clazz_key],
-                        'color': [*colour],
+                        "bbox": [x, y, x, y],
+                        "class": classes[clazz_key],
+                        "color": [*colour],
                     }
                     bounding_boxes[colour_key] = entry
 
@@ -80,7 +82,9 @@ class Camera:
         return box_list
 
     @staticmethod
-    def draw_bounding_boxes(bounding_boxes, colour, width=3, font='arial.ttf', font_size=14):
+    def draw_bounding_boxes(
+        bounding_boxes, colour, width=3, font="arial.ttf", font_size=14
+    ):
         """
         Draws the given list of bounding boxes onto the given image. The boxes are drawn with the given width of outlines in pixels and the given font
         and size configuration. NOTE: The given image is not directly modified and the boxes are drawn onto a copy.
@@ -102,25 +106,35 @@ class Camera:
         font = ImageFont.truetype(font=font, size=font_size)
 
         for i, box in enumerate(bounding_boxes):
-            box_colour = box['color']
+            box_colour = box["color"]
             box_colour = (box_colour[0], box_colour[1], box_colour[2])
-            box_corners = box['bbox']
+            box_corners = box["bbox"]
             draw.rectangle(box_corners, outline=box_colour, width=width)
 
-            text = '{}_{}'.format(box['class'], i)
+            text = "{}_{}".format(box["class"], i)
             text_pos = (box_corners[0], box_corners[3])
-            text_anchor = 'lt'
+            text_anchor = "lt"
 
             if text_pos[1] > colour.size[1] * 0.9:
                 text_pos = (box_corners[0], box_corners[1])
-                text_anchor = 'lb'
+                text_anchor = "lb"
 
-            draw.text(text_pos, text, fill='#FFFFFF', stroke_width=2, stroke_fill='#000000', font=font, anchor=text_anchor)
+            draw.text(
+                text_pos,
+                text,
+                fill="#FFFFFF",
+                stroke_width=2,
+                stroke_fill="#000000",
+                font=font,
+                anchor=text_anchor,
+            )
 
         return colour
 
     @staticmethod
-    def export_bounding_boxes_xml(bounding_boxes, folder=None, filename=None, path=None, database=None, size=None):
+    def export_bounding_boxes_xml(
+        bounding_boxes, folder=None, filename=None, path=None, database=None, size=None
+    ):
         """
         Exports the given list of bounding boxes to the Pascal-VOC XML standard. Additional properties to this function correspond to tags in the
         Pascal-VOC standard.
@@ -136,65 +150,85 @@ class Camera:
         Returns:
             XML string encoding of the given list of bounding boxes according to Pascal-VOC.
         """
-        root = Element('annotation')
+        root = Element("annotation")
 
         if folder:
-            folder_elem = SubElement(root, 'folder')
+            folder_elem = SubElement(root, "folder")
             folder_elem.text = folder
 
         if filename:
-            file_elem = SubElement(root, 'filename')
+            file_elem = SubElement(root, "filename")
             file_elem.text = filename
 
         if path:
-            path_elem = SubElement(root, 'path')
+            path_elem = SubElement(root, "path")
             path_elem.text = path
 
         if database:
-            source = SubElement(root, 'source')
-            database_elem = SubElement(source, 'database')
+            source = SubElement(root, "source")
+            database_elem = SubElement(source, "database")
             database_elem.text = database
 
         if size:
-            size_elem = SubElement(root, 'size')
-            width = SubElement(size_elem, 'width')
+            size_elem = SubElement(root, "size")
+            width = SubElement(size_elem, "width")
             width.text = str(size[0])
-            height = SubElement(size_elem, 'height')
+            height = SubElement(size_elem, "height")
             height.text = str(size[1])
-            depth = SubElement(size_elem, 'depth')
+            depth = SubElement(size_elem, "depth")
             depth.text = str(size[2])
 
-        segmented = SubElement(root, 'segmented')
-        segmented.text = '0'
+        segmented = SubElement(root, "segmented")
+        segmented.text = "0"
 
         for i, bbox in enumerate(bounding_boxes):
-            object_elem = SubElement(root, 'object')
-            name = SubElement(object_elem, 'name')
-            name.text = '{}_{}'.format(bbox['class'], i)
-            pose = SubElement(object_elem, 'pose')
-            pose.text = 'Unspecified'
-            truncated = SubElement(object_elem, 'truncated')
-            truncated.text = '0'
-            difficult = SubElement(object_elem, 'difficult')
-            difficult.text = '0'
-            bndbox = SubElement(object_elem, 'bndbox')
-            xmin = SubElement(bndbox, 'xmin')
-            xmin.text = str(bbox['bbox'][0])
-            ymin = SubElement(bndbox, 'ymin')
-            ymin.text = str(bbox['bbox'][1])
-            xmax = SubElement(bndbox, 'xmax')
-            xmax.text = str(bbox['bbox'][2])
-            ymax = SubElement(bndbox, 'ymax')
-            ymax.text = str(bbox['bbox'][3])
+            object_elem = SubElement(root, "object")
+            name = SubElement(object_elem, "name")
+            name.text = "{}_{}".format(bbox["class"], i)
+            pose = SubElement(object_elem, "pose")
+            pose.text = "Unspecified"
+            truncated = SubElement(object_elem, "truncated")
+            truncated.text = "0"
+            difficult = SubElement(object_elem, "difficult")
+            difficult.text = "0"
+            bndbox = SubElement(object_elem, "bndbox")
+            xmin = SubElement(bndbox, "xmin")
+            xmin.text = str(bbox["bbox"][0])
+            ymin = SubElement(bndbox, "ymin")
+            ymin.text = str(bbox["bbox"][1])
+            xmax = SubElement(bndbox, "xmax")
+            xmax.text = str(bbox["bbox"][2])
+            ymax = SubElement(bndbox, "ymax")
+            ymax.text = str(bbox["bbox"][3])
 
-        ret = ElementTree.tostring(root, 'utf-8')
+        ret = ElementTree.tostring(root, "utf-8")
         ret = minidom.parseString(ret)
-        return ret.toprettyxml(indent='  ')
+        return ret.toprettyxml(indent="  ")
 
-    def __init__(self, name, bng, vehicle=None, requested_update_time=0.1, update_priority=0.0, pos=(0, 0, 3), dir=(0, -1, 0), up=(0, 0, 1),
-        resolution=(512, 512), field_of_view_y=70, near_far_planes=(0.05, 100.0), is_using_shared_memory=True, is_render_colours=True,
-        is_render_annotations=True, is_render_instance=False, is_render_depth=True, is_depth_inverted=False, is_visualised=True, is_static=False,
-        is_snapping_desired=False, is_force_inside_triangle=False):
+    def __init__(
+        self,
+        name,
+        bng,
+        vehicle=None,
+        requested_update_time=0.1,
+        update_priority=0.0,
+        pos=(0, 0, 3),
+        dir=(0, -1, 0),
+        up=(0, 0, 1),
+        resolution=(512, 512),
+        field_of_view_y=70,
+        near_far_planes=(0.05, 100.0),
+        is_using_shared_memory=True,
+        is_render_colours=True,
+        is_render_annotations=True,
+        is_render_instance=False,
+        is_render_depth=True,
+        is_depth_inverted=False,
+        is_visualised=True,
+        is_static=False,
+        is_snapping_desired=False,
+        is_force_inside_triangle=False,
+    ):
         """
         Creates a camera sensor.
 
@@ -221,7 +255,7 @@ class Camera:
             is_snapping_desired (bool): A flag which indicates whether or not to snap the sensor to the nearest vehicle triangle (not used for static sensors).
             is_force_inside_triangle (bool): A flag which indicates if the sensor should be forced inside the nearest vehicle triangle (not used for static sensors).
         """
-        self.logger = getLogger(f'{LOGGER_ID}.Camera')
+        self.logger = getLogger(f"{LOGGER_ID}.Camera")
         self.logger.setLevel(DEBUG)
 
         # Cache some properties we will need later.
@@ -248,34 +282,70 @@ class Camera:
         self.depth_shmem = None
         buffer_size = -1
         if is_using_shared_memory:
-            self.logger.debug('Camera - Initializing shared memory.')
+            self.logger.debug("Camera - Initializing shared memory.")
             pid = os.getpid()
             buffer_size = resolution[0] * resolution[1] * 4
             if is_render_colours:
-                self.colour_handle = '{}.{}.{}.colour'.format(pid, '', name)
+                self.colour_handle = "{}.{}.{}.colour".format(pid, "", name)
                 self.colour_shmem = mmap.mmap(0, buffer_size, self.colour_handle)
-                self.logger.debug('Camera - Bound shared memory for colour: 'f'{self.colour_handle}')
+                self.logger.debug(
+                    "Camera - Bound shared memory for colour: " f"{self.colour_handle}"
+                )
 
             if is_render_annotations:
-                self.annotation_handle = '{}.{}.{}.annotations'.format(pid, '', name)
-                self.annotation_shmem = mmap.mmap(0, buffer_size, self.annotation_handle)
-                self.logger.debug('Camera - Bound shared memory for semantic annotations: 'f'{self.annotation_handle}')
+                self.annotation_handle = "{}.{}.{}.annotations".format(pid, "", name)
+                self.annotation_shmem = mmap.mmap(
+                    0, buffer_size, self.annotation_handle
+                )
+                self.logger.debug(
+                    "Camera - Bound shared memory for semantic annotations: "
+                    f"{self.annotation_handle}"
+                )
 
             if is_render_instance:
-                self.instance_handle = '{}.{}.{}.instance'.format(pid, '', name)
+                self.instance_handle = "{}.{}.{}.instance".format(pid, "", name)
                 self.instance_shmem = mmap.mmap(0, buffer_size, self.instance_handle)
-                self.logger.debug('Camera - Bound shared memory for instance annotations: 'f'{self.instance_handle}')
+                self.logger.debug(
+                    "Camera - Bound shared memory for instance annotations: "
+                    f"{self.instance_handle}"
+                )
 
             if is_render_depth:
-                self.depth_handle = '{}.{}.{}.depth'.format(pid, '', name)
+                self.depth_handle = "{}.{}.{}.depth".format(pid, "", name)
                 self.depth_shmem = mmap.mmap(0, buffer_size, self.depth_handle)
-                self.logger.debug('Camera - Bound shared memory for depth: 'f'{self.depth_handle}')
+                self.logger.debug(
+                    "Camera - Bound shared memory for depth: " f"{self.depth_handle}"
+                )
 
         # Create and initialise the camera in the simulation.
-        bng.open_camera(name, vehicle, requested_update_time, update_priority, self.resolution, field_of_view_y, near_far_planes, pos, dir, up,
-            is_using_shared_memory, self.colour_handle, buffer_size, self.annotation_handle, buffer_size, self.depth_handle, buffer_size, is_render_colours,
-            is_render_annotations, is_render_instance, is_render_depth, is_visualised, is_static, is_snapping_desired, is_force_inside_triangle)
-        self.logger.debug('Camera - sensor created: 'f'{self.name}')
+        bng.open_camera(
+            name,
+            vehicle,
+            requested_update_time,
+            update_priority,
+            self.resolution,
+            field_of_view_y,
+            near_far_planes,
+            pos,
+            dir,
+            up,
+            is_using_shared_memory,
+            self.colour_handle,
+            buffer_size,
+            self.annotation_handle,
+            buffer_size,
+            self.depth_handle,
+            buffer_size,
+            is_render_colours,
+            is_render_annotations,
+            is_render_instance,
+            is_render_depth,
+            is_visualised,
+            is_static,
+            is_snapping_desired,
+            is_force_inside_triangle,
+        )
+        self.logger.debug("Camera - sensor created: " f"{self.name}")
 
     def _convert_to_image(self, raw_data, width, height, channels, data_type):
         """
@@ -301,11 +371,12 @@ class Camera:
             decoded = decoded.reshape(height, width)
 
         # Convert to image format.
-        image = Image.fromarray(decoded)
-        if self.is_static == True:
+        # image = Image.fromarray(decoded)
+        image = decoded
+        if self.is_static:
             return image
         else:
-            return ImageOps.mirror(ImageOps.flip(image))
+            return np.fliplr(np.flipud(image))
 
     def _depth_buffer_processing(self, raw_depth_values):
         """
@@ -373,39 +444,27 @@ class Camera:
         width = self.resolution[0]
         height = self.resolution[1]
 
-        processed_readings = dict(type='Camera')
+        processed_readings = dict(type="Camera")
 
         if self.is_render_colours:
-            colour = []
-            for i in range(len(binary['colour'])):
-                colour.append(np.uint8(binary['colour'][i]))
-            processed_readings['colour'] = self._convert_to_image(colour, width, height, 4, np.uint8)
+            processed_readings["colour"] = self._convert_to_image(
+                binary["colour"], width, height, 4, np.uint8
+            )
 
         if self.is_render_annotations:
-            annotation = []
-            for i in range(len(binary['annotation'])):
-                annotation.append(np.uint8(binary['annotation'][i]))
-            processed_readings['annotation'] = self._convert_to_image(annotation, width, height, 4, np.uint8)
+            processed_readings["annotation"] = self._convert_to_image(
+                binary["annotation"], width, height, 4, np.uint8
+            )
 
         if self.is_render_instance:
-            instance = []
-            for i in range(len(binary['instance'])):
-                instance.append(np.uint8(binary['instance'][i]))
-            processed_readings['instance'] = self._convert_to_image(instance, width, height, 4, np.uint8)
+            processed_readings["instance"] = self._convert_to_image(
+                binary["instance"], width, height, 4, np.uint8
+            )
 
         if self.is_render_depth:
-            depth = np.zeros(int(len(binary['depth']) / 4))
-            ctr = 0
-            for i in range(0, int(len(binary['depth'])), 4):
-                depth[ctr] = struct.unpack('f', binary['depth'][i:i + 4])[0]
-                ctr = ctr + 1
-            processed_values = self._depth_buffer_processing(depth)
-            reshaped_data = processed_values.reshape(height, width)
-            image = Image.fromarray(reshaped_data)
-            if self.is_static == True:
-                processed_readings['depth'] = image
-            else:
-                processed_readings['depth'] = ImageOps.mirror(ImageOps.flip(image))
+            processed_readings["depth"] = self._convert_to_image(
+                binary["depth"], width, height, 1, np.float32
+            )
 
         return processed_readings
 
@@ -416,24 +475,36 @@ class Camera:
         # Remove any shared memory binding which this sensor is using.
         if self.is_using_shared_memory:
             if self.is_render_colours:
-                self.logger.debug('Camera - Unbinding shared memory for colour: 'f'{self.colour_handle}')
+                self.logger.debug(
+                    "Camera - Unbinding shared memory for colour: "
+                    f"{self.colour_handle}"
+                )
                 self.colour_shmem.close()
 
             if self.is_render_annotations:
-                self.logger.debug('Camera - Unbinding shared memory for semantic annotations: 'f'{self.annotation_handle}')
+                self.logger.debug(
+                    "Camera - Unbinding shared memory for semantic annotations: "
+                    f"{self.annotation_handle}"
+                )
                 self.annotation_shmem.close()
 
             if self.is_render_instance:
-                self.logger.debug('Camera - Unbinding shared memory for instance annotations: 'f'{self.instance_handle}')
+                self.logger.debug(
+                    "Camera - Unbinding shared memory for instance annotations: "
+                    f"{self.instance_handle}"
+                )
                 self.instance_shmem.close()
 
             if self.is_render_depth:
-                self.logger.debug('Camera - Unbinding shared memory for depth: 'f'{self.depth_handle}')
+                self.logger.debug(
+                    "Camera - Unbinding shared memory for depth: "
+                    f"{self.depth_handle}"
+                )
                 self.depth_shmem.close()
 
         # Remove this sensor from the simulation.
         self.bng.close_camera(self.name)
-        self.logger.debug('Camera - sensor removed: 'f'{self.name}')
+        self.logger.debug("Camera - sensor removed: " f"{self.name}")
 
     def poll(self):
         """
@@ -444,66 +515,80 @@ class Camera:
             (dict): The processed images.
         """
         # Send and receive a request for readings data from this sensor.
-        raw_readings = self.bng.poll_camera(self.name, self.is_using_shared_memory)['data']
+        raw_readings = self.bng.poll_camera(self.name, self.is_using_shared_memory)[
+            "data"
+        ]
 
-        self.logger.debug('Camera - raw sensor readings received from simulation: 'f'{self.name}')
+        self.logger.debug(
+            "Camera - raw sensor readings received from simulation: " f"{self.name}"
+        )
 
         # Decode the raw sensor readings into image data. This is handled differently, depending on whether shared memory is used or not.
         width = self.resolution[0]
         height = self.resolution[1]
         buffer_size = width * height * 4
-        images = dict(type='Camera')
+        images = dict(type="Camera")
         if self.is_using_shared_memory:
-
             # CASE 1: We are using shared memory.
             if self.is_render_colours:
-                if 'colour' in raw_readings.keys():
+                if "colour" in raw_readings.keys():
                     self.colour_shmem.seek(0)
                     colour_data = self.colour_shmem.read(buffer_size)
                     colour_data = np.frombuffer(colour_data, dtype=np.uint8)
                     colour_data = colour_data.reshape(height, width, 4)
                     if self.is_static:
-                        images['colour'] = Image.fromarray(colour_data)
+                        images["colour"] = colour_data
                     else:
-                        images['colour'] = ImageOps.mirror(ImageOps.flip(Image.fromarray(colour_data)))
+                        images["colour"] = np.fliplr(np.flipud(colour_data))
                 else:
-                    self.logger.error('Camera - Colour buffer failed to render. Check that you are not running on low settings.')
+                    self.logger.error(
+                        "Camera - Colour buffer failed to render. Check that you are not running on low settings."
+                    )
 
             if self.is_render_annotations:
-                if 'annotation' in raw_readings.keys():
+                if "annotation" in raw_readings.keys():
                     self.annotation_shmem.seek(0)
                     annotation_data = self.annotation_shmem.read(buffer_size)
                     annotation_data = np.frombuffer(annotation_data, dtype=np.uint8)
                     annotation_data = annotation_data.reshape(height, width, 4)
                     if self.is_static:
-                        images['annotation'] = Image.fromarray(annotation_data)
+                        images["annotation"] = annotation_data
                     else:
-                        images['annotation'] = ImageOps.mirror(ImageOps.flip(Image.fromarray(annotation_data)))
+                        images["annotation"] = np.fliplr(np.flipud(annotation_data))
                 else:
-                    self.logger.error('Camera - Annotation buffer failed to render. Check that you are not running on low settings.')
+                    self.logger.error(
+                        "Camera - Annotation buffer failed to render. Check that you are not running on low settings."
+                    )
 
             if self.is_render_depth:
-                if 'depth' in raw_readings.keys():
+                if "depth" in raw_readings.keys():
                     self.depth_shmem.seek(0)
                     depth_values = self.depth_shmem.read(buffer_size)
                     depth_values = np.frombuffer(bytes(depth_values), dtype=np.float32)
-                    depth_values = self._depth_buffer_processing(depth_values)
+                    # depth_values = self._depth_buffer_processing(depth_values)
                     depth_values = depth_values.reshape(height, width)
-                    depth_values = np.uint8(depth_values)
+                    # depth_values = np.uint8(depth_values)
                     if self.is_static:
-                        images['depth'] = Image.fromarray(depth_values)
+                        images["depth"] = depth_values
                     else:
-                        images['depth'] = ImageOps.mirror(ImageOps.flip(Image.fromarray(depth_values)))
+                        images["depth"] = np.fliplr(np.flipud(depth_values))
                 else:
-                    self.logger.error('Camera - Depth buffer failed to render. Check that you are not running on low settings.')
+                    self.logger.error(
+                        "Camera - Depth buffer failed to render. Check that you are not running on low settings."
+                    )
 
-            self.logger.debug('Camera - sensor readings read from shared memory and processed: 'f'{self.name}')
+            self.logger.debug(
+                "Camera - sensor readings read from shared memory and processed: "
+                f"{self.name}"
+            )
         else:
-
             # CASE 2: We are not using shared memory. The data is coming back across the socket.
             images = self._binary_to_image(raw_readings)
 
-            self.logger.debug('Camera - raw sensor readings converted from base64 to image format: 'f'{self.name}')
+            self.logger.debug(
+                "Camera - raw sensor readings converted from base64 to image format: "
+                f"{self.name}"
+            )
         return images
 
     def send_ad_hoc_poll_request(self):
@@ -515,8 +600,8 @@ class Camera:
         Returns:
             (int): A unique Id number for the ad-hoc request.
         """
-        self.logger.debug('Camera - ad-hoc polling request sent: 'f'{self.name}')
-        return self.bng.send_ad_hoc_request_camera(self.name)['data']
+        self.logger.debug("Camera - ad-hoc polling request sent: " f"{self.name}")
+        return self.bng.send_ad_hoc_request_camera(self.name)["data"]
 
     def is_ad_hoc_poll_request_ready(self, request_id):
         """
@@ -528,7 +613,9 @@ class Camera:
         Returns:
             (bool): A flag which indicates if the ad-hoc polling request is complete.
         """
-        self.logger.debug('Camera - ad-hoc polling request checked for completion: 'f'{self.name}')
+        self.logger.debug(
+            "Camera - ad-hoc polling request checked for completion: " f"{self.name}"
+        )
         return self.bng.is_ad_hoc_poll_request_ready_camera(request_id)
 
     def collect_ad_hoc_poll_request(self, request_id):
@@ -542,7 +629,7 @@ class Camera:
             (dict): The readings data.
         """
         # Obtain the raw readings (as binary strings) from the simulator, for this ad-hoc polling request.
-        raw_readings = self.bng.collect_ad_hoc_poll_request_camera(request_id)['data']
+        raw_readings = self.bng.collect_ad_hoc_poll_request_camera(request_id)["data"]
 
         # Format the binary string data from the simulator.
         return self._binary_to_image(raw_readings)
@@ -558,16 +645,16 @@ class Camera:
         """
         # Obtain the raw readings (as binary strings) from the simulator, for this ad-hoc polling request.
         raw_readings = self.bng.get_full_camera_request(self.name)
-        if 'data' not in raw_readings:
-            raise BNGValueError(f'Camera sensor {self.name} not found.')
-        raw_readings = raw_readings['data']
+        if "data" not in raw_readings:
+            raise BNGValueError(f"Camera sensor {self.name} not found.")
+        raw_readings = raw_readings["data"]
         raw_readings = self._binary_to_image(raw_readings)
 
-        data = dict(type='data')
-        data['colour'] = raw_readings['colour']
-        data['annotation'] = raw_readings['annotation']
-        data['instance'] = raw_readings['instance']
-        data['depth'] = raw_readings['depth']
+        data = dict(type="data")
+        data["colour"] = raw_readings["colour"]
+        data["annotation"] = raw_readings["annotation"]
+        data["instance"] = raw_readings["instance"]
+        data["depth"] = raw_readings["depth"]
 
         # Format the binary string data from the simulator.
         return data
@@ -584,8 +671,8 @@ class Camera:
         Returns:
             (list): The 2D pixel value which represents the given 3D point, on this camera.
         """
-        pixel_data = self.bng.camera_world_point_to_pixel(self.name, point)['data']
-        return [int(pixel_data['x']), int(pixel_data['y'])]
+        pixel_data = self.bng.camera_world_point_to_pixel(self.name, point)["data"]
+        return [int(pixel_data["x"]), int(pixel_data["y"])]
 
     def get_position(self):
         """
@@ -594,8 +681,8 @@ class Camera:
         Returns:
             (list): The sensor position.
         """
-        table = self.bng.get_camera_sensor_position(self.name)['data']
-        return [table['x'], table['y'], table['z']]
+        table = self.bng.get_camera_sensor_position(self.name)["data"]
+        return [table["x"], table["y"], table["z"]]
 
     def get_direction(self):
         """
@@ -604,8 +691,8 @@ class Camera:
         Returns:
             (list): The sensor direction.
         """
-        table = self.bng.get_camera_sensor_direction(self.name)['data']
-        return [table['x'], table['y'], table['z']]
+        table = self.bng.get_camera_sensor_direction(self.name)["data"]
+        return [table["x"], table["y"], table["z"]]
 
     def get_up(self):
         """
@@ -614,8 +701,8 @@ class Camera:
         Returns:
             (list): The sensor direction.
         """
-        table = self.bng.get_camera_sensor_up(self.name)['data']
-        return [table['x'], table['y'], table['z']]
+        table = self.bng.get_camera_sensor_up(self.name)["data"]
+        return [table["x"], table["y"], table["z"]]
 
     def get_requested_update_time(self):
         """
@@ -624,7 +711,7 @@ class Camera:
         Returns:
             (float): The requested update time.
         """
-        return self.bng.get_camera_requested_update_time(self.name)['data']
+        return self.bng.get_camera_requested_update_time(self.name)["data"]
 
     def get_update_priority(self):
         """
@@ -633,7 +720,7 @@ class Camera:
         Returns:
             (float): The update priority value.
         """
-        return self.bng.get_camera_update_priority(self.name)['data']
+        return self.bng.get_camera_update_priority(self.name)["data"]
 
     def get_max_pending_requests(self):
         """
@@ -642,7 +729,7 @@ class Camera:
         Returns:
             (int): The max pending requests value.
         """
-        return self.bng.get_camera_max_pending_gpu_requests(self.name)['data']
+        return self.bng.get_camera_max_pending_gpu_requests(self.name)["data"]
 
     def set_position(self, pos):
         """

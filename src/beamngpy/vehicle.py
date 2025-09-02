@@ -6,11 +6,12 @@ from .connection import Connection
 from .sensors import State
 
 SHIFT_MODES = {
-    'realistic_manual': 0,
-    'realistic_manual_auto_clutch': 1,
-    'arcade': 2,
-    'realistic_automatic': 3,
+    "realistic_manual": 0,
+    "realistic_manual_auto_clutch": 1,
+    "arcade": 2,
+    "realistic_automatic": 3,
 }
+
 
 class Vehicle:
     """
@@ -22,26 +23,26 @@ class Vehicle:
 
     @staticmethod
     def from_dict(d):
-        if 'name' in d:
-            vid = d['name']
-            del d['name']
+        if "name" in d:
+            vid = d["name"]
+            del d["name"]
         else:
-            vid = d['id']
+            vid = d["id"]
 
         model = None
-        if 'model' in d:
-            model = d['model']
-            del d['model']
+        if "model" in d:
+            model = d["model"]
+            del d["model"]
 
         port = None
-        if 'port' in d:
-            port = int(d['port'])
-            del d['port']
+        if "port" in d:
+            port = int(d["port"])
+            del d["port"]
 
         options = {}
-        if 'options' in d:
-            options = d['options']
-            del d['options']
+        if "options" in d:
+            options = d["options"]
+            del d["options"]
 
         vehicle = Vehicle(vid, model, port=port, **options)
         return vehicle
@@ -55,10 +56,10 @@ class Vehicle:
             vid (str): The vehicle's ID.
             model (str): Model of the vehicle.
         """
-        self.logger = getLogger(f'{LOGGER_ID}.Vehicle')
+        self.logger = getLogger(f"{LOGGER_ID}.Vehicle")
         self.logger.setLevel(DEBUG)
 
-        self.vid = vid.replace(' ', '_')
+        self.vid = vid.replace(" ", "_")
         self.model = model
 
         self.port = port
@@ -66,14 +67,14 @@ class Vehicle:
 
         self.sensors = dict()
 
-        options['model'] = model
-        options['licenseText'] = options.get('licence')
-        options['color'] = options.get('colour', options.get('color'))
-        options['color2'] = options.get('colour2', options.get('color2'))
-        options['color3'] = options.get('colour3', options.get('color3'))
+        options["model"] = model
+        options["licenseText"] = options.get("licence")
+        options["color"] = options.get("colour", options.get("color"))
+        options["color2"] = options.get("colour2", options.get("color2"))
+        options["color3"] = options.get("colour3", options.get("color3"))
         self.options = options
 
-        self.extensions = options.get('extensions')
+        self.extensions = options.get("extensions")
 
         self._veh_state_sensor_id = "state"
         state = State()
@@ -88,7 +89,7 @@ class Vehicle:
         return False
 
     def __str__(self):
-        return 'V:{}'.format(self.vid)
+        return "V:{}".format(self.vid)
 
     def is_connected(self):
         return self.connection is not None and self.connection.skt is not None
@@ -153,7 +154,9 @@ class Vehicle:
             sensor (:class:`beamngpy.Sensor`): The sensor to attach to the vehicle.
         """
         if name in self.sensors.keys():
-            raise BNGValueError('One vehicle cannot have multiple sensors with the same name: "{name}"')
+            raise BNGValueError(
+                'One vehicle cannot have multiple sensors with the same name: "{name}"'
+            )
         self.sensors[name] = sensor
         sensor.attach(self, name)
 
@@ -185,13 +188,13 @@ class Vehicle:
             vehicle_req = sensor.encode_vehicle_request()
 
             if engine_req:
-                engine_req['vehicle'] = self.vid
+                engine_req["vehicle"] = self.vid
                 engine_reqs[name] = engine_req
             if vehicle_req:
                 vehicle_reqs[name] = vehicle_req
 
-        engine_reqs = dict(type='SensorRequest', sensors=engine_reqs)
-        vehicle_reqs = dict(type='SensorRequest', sensors=vehicle_reqs)
+        engine_reqs = dict(type="SensorRequest", sensors=engine_reqs)
+        vehicle_reqs = dict(type="SensorRequest", sensors=vehicle_reqs)
         return engine_reqs, vehicle_reqs
 
     def decode_sensor_response(self, sensor_data):
@@ -244,23 +247,23 @@ class Vehicle:
         """
         engine_reqs, vehicle_reqs = self.encode_sensor_requests()
         sensor_data = dict()
-        if engine_reqs['sensors']:
+        if engine_reqs["sensors"]:
             self.bng.connection.send(engine_reqs)
             response = self.bng.connection.recv()
-            assert response['type'] == 'SensorData'
-            sensor_data.update(response['data'])
+            assert response["type"] == "SensorData"
+            sensor_data.update(response["data"])
 
-        if vehicle_reqs['sensors']:
+        if vehicle_reqs["sensors"]:
             self.connection.send(vehicle_reqs)
             response = self.connection.recv()
-            assert response['type'] == 'SensorData'
-            sensor_data.update(response['data'])
+            assert response["type"] == "SensorData"
+            sensor_data.update(response["data"])
         result = self.decode_sensor_response(sensor_data)
 
         for sensor, data in result.items():
             self.sensors[sensor].data = data
 
-    @ack('ShiftModeSet')
+    @ack("ShiftModeSet")
     def set_shift_mode(self, mode):
         """
         Sets the shifting mode of the vehicle. This changes whether or not and
@@ -288,14 +291,14 @@ class Vehicle:
         """
         mode = mode.lower().strip()
         if mode not in SHIFT_MODES:
-            raise BNGValueError(f'Non-existent shift mode: {mode}')
+            raise BNGValueError(f"Non-existent shift mode: {mode}")
 
         mode = SHIFT_MODES[mode]
-        data = dict(type='SetShiftMode')
-        data['mode'] = mode
+        data = dict(type="SetShiftMode")
+        data["mode"] = mode
         self.connection.send(data)
 
-    @ack('Controlled')
+    @ack("Controlled")
     def control(self, **options):
         """
         Sends a control message to the vehicle, setting vehicle inputs
@@ -311,10 +314,10 @@ class Vehicle:
         Args:
             **kwargs (dict): The input values to set.
         """
-        data = dict(type='Control', **options)
+        data = dict(type="Control", **options)
         self.connection.send(data)
 
-    @ack('AiModeSet')
+    @ack("AiModeSet")
     def ai_set_mode(self, mode):
         """
         Sets the desired mode of the simulator's built-in AI for this vehicle.
@@ -337,12 +340,12 @@ class Vehicle:
         Args:
             mode (str): The AI mode to set.
         """
-        data = dict(type='SetAiMode')
-        data['mode'] = mode
+        data = dict(type="SetAiMode")
+        data["mode"] = mode
         self.connection.send(data)
 
-    @ack('AiSpeedSet')
-    def ai_set_speed(self, speed, mode='limit'):
+    @ack("AiSpeedSet")
+    def ai_set_speed(self, speed, mode="limit"):
         """
         Sets the target speed for the AI in m/s. Speed can be maintained in two
         modes:
@@ -355,13 +358,13 @@ class Vehicle:
             speed (float): The target speed in m/s.
             mode (str): The speed mode.
         """
-        data = dict(type='SetAiSpeed')
-        data['speed'] = speed
-        data['mode'] = mode
+        data = dict(type="SetAiSpeed")
+        data["speed"] = speed
+        data["mode"] = mode
         self.connection.send(data)
 
-    @ack('AiTargetSet')
-    def ai_set_target(self, target, mode='chase'):
+    @ack("AiTargetSet")
+    def ai_set_target(self, target, mode="chase"):
         """
         Sets the target to chase or flee. The target should be the ID of
         another vehicle in the simulation. The AI is automatically set to the
@@ -373,11 +376,11 @@ class Vehicle:
                        target, `flee` to flee from it.
         """
         self.ai_set_mode(mode)
-        data = dict(type='SetAiTarget')
-        data['target'] = target
+        data = dict(type="SetAiTarget")
+        data["target"] = target
         self.connection.send(data)
 
-    @ack('AiWaypointSet')
+    @ack("AiWaypointSet")
     def ai_set_waypoint(self, waypoint):
         """
         Sets the waypoint the AI should drive to in manual mode. The AI gets
@@ -386,12 +389,12 @@ class Vehicle:
         Args:
             waypoint (str): ID of the target waypoint as a string.
         """
-        self.ai_set_mode('manual')
-        data = dict(type='SetAiWaypoint')
-        data['target'] = waypoint
+        self.ai_set_mode("manual")
+        data = dict(type="SetAiWaypoint")
+        data["target"] = waypoint
         self.connection.send(data)
 
-    @ack('AiDriveInLaneSet')
+    @ack("AiDriveInLaneSet")
     def ai_drive_in_lane(self, lane):
         """
         Sets the drive in lane flag of the AI. If True, the AI only drives
@@ -400,15 +403,15 @@ class Vehicle:
         Args:
             lane (bool): Lane flag to set.
         """
-        data = dict(type='SetDriveInLane')
+        data = dict(type="SetDriveInLane")
         if lane:
-            lane = 'on'
+            lane = "on"
         else:
-            lane = 'off'
-        data['lane'] = lane
+            lane = "off"
+        data["lane"] = lane
         self.connection.send(data)
 
-    @ack('AiLineSet')
+    @ack("AiLineSet")
     def ai_set_line(self, line, cling=True):
         """
         Makes the AI follow a given polyline. The line is specified as a list
@@ -420,14 +423,15 @@ class Vehicle:
             line (list): Polyline as list of dicts as described above.
             cling (bool): Whether or not to align the z coordinate of
         """
-        data = dict(type='SetAiLine')
-        data['line'] = line
-        data['cling'] = cling
+        data = dict(type="SetAiLine")
+        data["line"] = line
+        data["cling"] = cling
         self.connection.send(data)
 
-    @ack('AiScriptSet')
-    def ai_set_script(self, script, start_dir=None, up_dir=None, cling=True,
-                      teleport=True):
+    @ack("AiScriptSet")
+    def ai_set_script(
+        self, script, start_dir=None, up_dir=None, cling=True, teleport=True
+    ):
         """
         Makes the vehicle follow a given "script" -- a script being a list of
         timestamped positions defining where a vehicle should be at what time.
@@ -463,27 +467,29 @@ class Vehicle:
                            minimum length of a script.
         """
         if (start_dir is not None) or (up_dir is not None) or (teleport is not None):
-            create_warning('The arguments `start_dir`, `up_dir`, '
-                           ' and `teleport` of  `Vehicle.ai_set_script` '
-                           'are not used anymore and will be removed '
-                           'in future versions.',
-                           DeprecationWarning)
+            create_warning(
+                "The arguments `start_dir`, `up_dir`, "
+                " and `teleport` of  `Vehicle.ai_set_script` "
+                "are not used anymore and will be removed "
+                "in future versions.",
+                DeprecationWarning,
+            )
 
         if len(script) < 3:
-            raise BNGValueError('AI script must have at least 3 nodes.')
+            raise BNGValueError("AI script must have at least 3 nodes.")
 
-        data = dict(type='SetAiScript')
-        data['script'] = script
-        data['cling'] = cling
+        data = dict(type="SetAiScript")
+        data["script"] = script
+        data["cling"] = cling
         self.connection.send(data)
 
-    @ack('AiAggressionSet')
+    @ack("AiAggressionSet")
     def ai_set_aggression(self, aggr):
-        data = dict(type='SetAiAggression')
-        data['aggression'] = aggr
+        data = dict(type="SetAiAggression")
+        data["aggression"] = aggr
         self.connection.send(data)
 
-    @ack('ExecutedLuaChunkVE')
+    @ack("ExecutedLuaChunkVE")
     def queue_lua_command(self, chunk):
         """
         Executes lua chunk in the vehicle engine VM.
@@ -491,8 +497,8 @@ class Vehicle:
         Args:
             chunk(str): lua chunk as a string
         """
-        data = dict(type='QueueLuaCommandVE')
-        data['chunk'] = chunk
+        data = dict(type="QueueLuaCommandVE")
+        data["chunk"] = chunk
         self.connection.send(data)
 
     def get_part_options(self):
@@ -532,8 +538,8 @@ class Vehicle:
         """
         return self.bng.set_part_config(self, cfg)
 
-    @ack('ColorSet')
-    def set_color(self, rgba=(1., 1., 1., 1.)):
+    @ack("ColorSet")
+    def set_color(self, rgba=(1.0, 1.0, 1.0, 1.0)):
         """
         Sets the color of this vehicle. Colour can be adjusted on the RGB
         spectrum and the "shininess" of the paint.
@@ -542,14 +548,14 @@ class Vehicle:
             rgba (tuple): The new colour given as a tuple of RGBA floats, where
                           the alpha channel encodes the shininess of the paint.
         """
-        data = dict(type='SetColor')
-        data['r'] = rgba[0]
-        data['g'] = rgba[1]
-        data['b'] = rgba[2]
-        data['a'] = rgba[3]
+        data = dict(type="SetColor")
+        data["r"] = rgba[0]
+        data["g"] = rgba[1]
+        data["b"] = rgba[2]
+        data["a"] = rgba[3]
         self.connection.send(data)
 
-    @ack('VelocitySet')
+    @ack("VelocitySet")
     def set_velocity(self, velocity, dt=1.0):
         """
         Sets the velocity of this vehicle. The velocity is not achieved instantly,
@@ -564,9 +570,9 @@ class Vehicle:
             dt (float): The time interval over which the vehicle reaches the
                         target velocity. Defaults to 1.0.
         """
-        data = dict(type='SetVelocity')
-        data['velocity'] = velocity
-        data['dt'] = dt
+        data = dict(type="SetVelocity")
+        data["velocity"] = velocity
+        data["dt"] = dt
         self.connection.send(data)
 
     set_colour = set_color
@@ -600,11 +606,13 @@ class Vehicle:
                                (x, y, z) triplet
         """
         if self.bng is None:
-            raise BNGError('The vehicle needs to be loaded in the simulator '
-                           'to obtain its current bounding box.')
+            raise BNGError(
+                "The vehicle needs to be loaded in the simulator "
+                "to obtain its current bounding box."
+            )
         return self.bng.get_vehicle_bbox(self)
 
-    @ack('IMUPositionAdded')
+    @ack("IMUPositionAdded")
     def add_imu_position(self, name, pos, debug=False):
         """
         Adds an IMU to this vehicle at the given position identified by the
@@ -624,13 +632,13 @@ class Vehicle:
             debug (bool): Optional flag which enables debug rendering of the
                           IMU. Useful to verify placement.
         """
-        data = dict(type='AddIMUPosition')
-        data['name'] = name
-        data['pos'] = pos
-        data['debug'] = debug
+        data = dict(type="AddIMUPosition")
+        data["name"] = name
+        data["pos"] = pos
+        data["debug"] = debug
         self.connection.send(data)
 
-    @ack('IMUNodeAdded')
+    @ack("IMUNodeAdded")
     def add_imu_node(self, name, node, debug=False):
         """
         Adds an IMU to this vehicle at the given node identified by the given
@@ -644,13 +652,13 @@ class Vehicle:
             debug (bool): Optional flag which enables debug rendering of the
                           IMU. Useful to verify placement.
         """
-        data = dict(type='AddIMUNode')
-        data['name'] = name
-        data['node'] = node
-        data['debug'] = debug
+        data = dict(type="AddIMUNode")
+        data["name"] = name
+        data["node"] = node
+        data["debug"] = debug
         self.connection.send(data)
 
-    @ack('IMURemoved')
+    @ack("IMURemoved")
     def remove_imu(self, name):
         """
         Removes the IMU identified by the given name.
@@ -661,11 +669,11 @@ class Vehicle:
         Raises:
             BNGValueError: If there is no IMU with the specified name.
         """
-        data = dict(type='RemoveIMU')
-        data['name'] = name
+        data = dict(type="RemoveIMU")
+        data["name"] = name
         self.connection.send(data)
 
-    @ack('LightsSet')
+    @ack("LightsSet")
     def set_lights(self, **kwargs):
         """
         Sets the vehicle's lights to given intensity values. The lighting
@@ -713,57 +721,63 @@ class Vehicle:
         """
         lights = {}
 
-        left_signal = kwargs.get('left_signal', None)
+        left_signal = kwargs.get("left_signal", None)
         if left_signal is not None:
             if not isinstance(left_signal, bool):
-                raise BNGValueError('Non-boolean value for left_signal.')
-            lights['leftSignal'] = left_signal
+                raise BNGValueError("Non-boolean value for left_signal.")
+            lights["leftSignal"] = left_signal
 
-        right_signal = kwargs.get('right_signal', None)
+        right_signal = kwargs.get("right_signal", None)
         if right_signal is not None:
             if not isinstance(right_signal, bool):
-                raise BNGValueError('Non-boolean value for right_signal.')
-            lights['rightSignal'] = right_signal
+                raise BNGValueError("Non-boolean value for right_signal.")
+            lights["rightSignal"] = right_signal
 
-        hazard_signal = kwargs.get('hazard_signal', None)
+        hazard_signal = kwargs.get("hazard_signal", None)
         if hazard_signal is not None:
             if not isinstance(hazard_signal, bool):
-                raise BNGValueError('Non-boolean value for hazard_signal.')
-            lights['hazardSignal'] = hazard_signal
+                raise BNGValueError("Non-boolean value for hazard_signal.")
+            lights["hazardSignal"] = hazard_signal
 
         valid_lights = {0, 1, 2}
 
-        headlights = kwargs.get('headlights', None)
+        headlights = kwargs.get("headlights", None)
         if headlights is not None:
             if not isinstance(headlights, int):
-                raise BNGValueError('Non-int value given for headlights.')
+                raise BNGValueError("Non-int value given for headlights.")
             if headlights not in valid_lights:
-                msg = 'Invalid value given for headlights, must be ' \
-                      '0, 1, or 2, but was: ' + str(headlights)
+                msg = (
+                    "Invalid value given for headlights, must be "
+                    "0, 1, or 2, but was: " + str(headlights)
+                )
                 raise BNGValueError(msg)
-            lights['headLights'] = headlights
+            lights["headLights"] = headlights
 
-        fog_lights = kwargs.get('fog_lights', None)
+        fog_lights = kwargs.get("fog_lights", None)
         if fog_lights is not None:
             if not isinstance(fog_lights, int):
-                raise BNGValueError('Non-int value given for fog lights.')
+                raise BNGValueError("Non-int value given for fog lights.")
             if fog_lights not in valid_lights:
-                msg = 'Invalid value given for fog lights, must be ' \
-                      '0, 1, or 2, but was: ' + str(fog_lights)
+                msg = (
+                    "Invalid value given for fog lights, must be "
+                    "0, 1, or 2, but was: " + str(fog_lights)
+                )
                 raise BNGValueError(msg)
-            lights['fogLights'] = fog_lights
+            lights["fogLights"] = fog_lights
 
-        lightbar = kwargs.get('lightbar', None)
+        lightbar = kwargs.get("lightbar", None)
         if lightbar is not None:
             if not isinstance(lightbar, int):
-                raise BNGValueError('Non-int value given for lighbar.')
+                raise BNGValueError("Non-int value given for lighbar.")
             if lightbar not in valid_lights:
-                msg = 'Invalid value given for lightbar, must be ' \
-                      '0, 1, or 2, but was: ' + str(lightbar)
+                msg = (
+                    "Invalid value given for lightbar, must be "
+                    "0, 1, or 2, but was: " + str(lightbar)
+                )
                 raise BNGValueError(msg)
-            lights['lightBar'] = lightbar
+            lights["lightBar"] = lightbar
 
-        lights['type'] = 'SetLights'
+        lights["type"] = "SetLights"
         self.connection.send(lights)
 
     def annotate_parts(self):
@@ -791,10 +805,11 @@ class Vehicle:
             sensor.detach(self, name)
 
         self.sensors = dict()
-        self.logger.info(f'Disconnected from vehicle {self.vid} '
-                         'and detached sensors.')
+        self.logger.info(
+            f"Disconnected from vehicle {self.vid} " "and detached sensors."
+        )
 
-    @ack('AppliedVSLSettings')
+    @ack("AppliedVSLSettings")
     def set_in_game_logging_options_from_json(self, fileName):
         """
         Updates the in game logging with the settings specified
@@ -805,11 +820,11 @@ class Vehicle:
         Args:
             fileName
         """
-        data = dict(type='ApplyVSLSettingsFromJSON', fileName=fileName)
+        data = dict(type="ApplyVSLSettingsFromJSON", fileName=fileName)
         self.connection.send(data)
 
-    @ack('WroteVSLSettingsToJSON')
-    def write_in_game_logging_options_to_json(self, fileName='template.json'):
+    @ack("WroteVSLSettingsToJSON")
+    def write_in_game_logging_options_to_json(self, fileName="template.json"):
         """
         Writes all available options from the in-game-logger to a json file.
         The purpose of this functionality is to facilitate the acquisition of
@@ -823,10 +838,10 @@ class Vehicle:
             fileName(str): not the absolute file path but
                            the name of the json
         """
-        data = dict(type='WriteVSLSettingsToJSON', fileName=fileName)
+        data = dict(type="WriteVSLSettingsToJSON", fileName=fileName)
         self.connection.send(data)
 
-    @ack('StartedVSLLogging')
+    @ack("StartedVSLLogging")
     def start_in_game_logging(self, outputDir):
         """
         Starts in game logging. Beware that any data
@@ -840,21 +855,23 @@ class Vehicle:
                             found in:
                             <userpath>/<BeamNG version number>/<outputDir>
         """
-        data = dict(type='StartVSLLogging', outputDir=outputDir)
+        data = dict(type="StartVSLLogging", outputDir=outputDir)
         self.connection.send(data)
-        log_msg = ('Started in game logging.'
-                   'The output for the vehicle stats logging can be found in '
-                   f'{self.bng.user}/<BeamNG version number>/{outputDir}.')
+        log_msg = (
+            "Started in game logging."
+            "The output for the vehicle stats logging can be found in "
+            f"{self.bng.user}/<BeamNG version number>/{outputDir}."
+        )
         self.logger.info(log_msg)
 
-    @ack('StoppedVSLLogging')
+    @ack("StoppedVSLLogging")
     def stop_in_game_logging(self):
         """
         Stops in game logging.
         """
-        data = dict(type='StopVSLLogging')
+        data = dict(type="StopVSLLogging")
         self.connection.send(data)
-        self.logger.info('Stopped in game logging.')
+        self.logger.info("Stopped in game logging.")
 
     def teleport(self, pos, rot_quat=None, reset=True):
         """

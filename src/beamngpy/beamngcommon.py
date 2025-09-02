@@ -18,15 +18,16 @@ from pathlib import Path
 from shutil import move
 
 ENV = dict()
-ENV['BNG_HOME'] = os.getenv('BNG_HOME')
+ENV["BNG_HOME"] = os.getenv("BNG_HOME")
 
-PROTOCOL_VERSION = 'v1.19'
+PROTOCOL_VERSION = "v1.19"
 LOGGER_ID = "beamngpy"
-LOG_FORMAT = '%(asctime)-24s|%(levelname)-9s|%(name)-30s|%(message)s'
+LOG_FORMAT = "%(asctime)-24s|%(levelname)-9s|%(name)-30s|%(message)s"
 bngpy_logger = logging.getLogger(LOGGER_ID)
-module_logger = logging.getLogger(f'{LOGGER_ID}.beamngpycommon')
-comm_logger = logging.getLogger(f'{LOGGER_ID}.communication')
+module_logger = logging.getLogger(f"{LOGGER_ID}.beamngpycommon")
+comm_logger = logging.getLogger(f"{LOGGER_ID}.communication")
 bngpy_handlers = list()
+
 
 def create_warning(msg, category=None):
     """Helper function for BeamNGpy modules to create warnings.
@@ -38,11 +39,13 @@ def create_warning(msg, category=None):
     warnings.warn(msg, category=category, stacklevel=2)
 
 
-def config_logging(handlers,
-                   replace=True,
-                   level=logging.DEBUG,
-                   redirect_warnings=True,
-                   log_communication=False):
+def config_logging(
+    handlers,
+    replace=True,
+    level=logging.DEBUG,
+    redirect_warnings=True,
+    log_communication=False,
+):
     """
     Function to configure logging.
     Args:
@@ -67,20 +70,19 @@ def config_logging(handlers,
 
     if redirect_warnings:
         logging.captureWarnings(redirect_warnings)
-        warn_log = logging.getLogger('py.warnings')
-        warnings.simplefilter('once')
+        warn_log = logging.getLogger("py.warnings")
+        warnings.simplefilter("once")
         for h in handlers:
             warn_log.addHandler(h)
-    bngpy_logger.info('Started BeamNGpy logging.')
+    bngpy_logger.info("Started BeamNGpy logging.")
     for h in handlers:
         if isinstance(h, logging.FileHandler):
-            module_logger.info(f'Logging to file: {h.baseFilename}.')
+            module_logger.info(f"Logging to file: {h.baseFilename}.")
 
 
-def set_up_simple_logging(log_file=None,
-                          redirect_warnings=None,
-                          level=logging.INFO,
-                          log_communication=False):
+def set_up_simple_logging(
+    log_file=None, redirect_warnings=None, level=logging.INFO, log_communication=False
+):
     """
     Helper function that provides high-level control
     over beamng logging. For low-level control over the
@@ -106,22 +108,27 @@ def set_up_simple_logging(log_file=None,
     fh = None
     if log_file:
         if Path(log_file).exists():
-            move(log_file, f'{log_file}.1')
+            move(log_file, f"{log_file}.1")
             moved_log = True
-        fh = logging.FileHandler(log_file, 'w', 'utf-8')
+        fh = logging.FileHandler(log_file, "w", "utf-8")
         formatter = logging.Formatter(LOG_FORMAT)
         fh.setFormatter(formatter)
         fh.setLevel(level)
         handlers.append(fh)
-    config_logging(handlers, redirect_warnings=redirect_warnings,
-                   log_communication=log_communication)
+    config_logging(
+        handlers,
+        redirect_warnings=redirect_warnings,
+        log_communication=log_communication,
+    )
     if moved_log and fh is not None:
-        module_logger.info(f'Moved old log file to \'{fh.baseFilename}.1\'.')
+        module_logger.info(f"Moved old log file to '{fh.baseFilename}.1'.")
+
 
 class BNGError(Exception):
     """
     Generic BeamNG error
     """
+
     pass
 
 
@@ -129,6 +136,7 @@ class BNGValueError(ValueError):
     """
     Value error specific to BeamNGpy.
     """
+
     pass
 
 
@@ -136,6 +144,7 @@ class BNGDisconnectedError(ValueError):
     """
     Exception class for BeamNGpy being disconnected when it shouldn't.
     """
+
     pass
 
 
@@ -145,12 +154,12 @@ def ack(ack_type):
         def ack_wrapped(*args, **kwargs):
             ret = fun(*args, **kwargs)
             resp = args[0].connection.recv()
-            if resp['type'] != ack_type:
-                raise BNGError('Wrong ACK: {} != {}'.format(ack_type,
-                                                            resp['type']))
+            if resp["type"] != ack_type:
+                raise BNGError("Wrong ACK: {} != {}".format(ack_type, resp["type"]))
             return ret
 
         return ack_wrapped
+
     return ack_wrapper
 
 
@@ -225,6 +234,7 @@ def ensure_config(cfg_file):
 
 CFG = get_default()
 
+
 def angle_to_quat(angle):
     """
     Converts an euler angle to a quaternion.
@@ -267,14 +277,17 @@ def compute_rotation_matrix(quat):
     """
     norm = np.linalg.norm(quat)
     eps = np.finfo(float).eps
-    if np.abs(norm-1) > eps:
+    if np.abs(norm - 1) > eps:
         quat /= norm
     x, y, z, w = quat[0], quat[1], quat[2], quat[3]
-    rot_mat = np.array([
-        [1-2*(y**2+z**2), 2*(x*y-z*w), 2*(x*z+y*w)],
-        [2*(x*y+z*w), 1-2*(x**2+z**2), 2*(y*z-x*w)],
-        [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x**2+y**2)]
-    ], dtype=float)
+    rot_mat = np.array(
+        [
+            [1 - 2 * (y**2 + z**2), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+            [2 * (x * y + z * w), 1 - 2 * (x**2 + z**2), 2 * (y * z - x * w)],
+            [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x**2 + y**2)],
+        ],
+        dtype=float,
+    )
     return rot_mat
 
 
@@ -292,4 +305,4 @@ def quat_as_rotation_mat_str(quat):
     """
     mat = compute_rotation_matrix(quat)
     mat = mat.reshape(9).astype(str)
-    return ' '.join(mat)
+    return " ".join(mat)
